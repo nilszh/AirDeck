@@ -54,7 +54,9 @@ If you close the window, AirDeck keeps running next to the clock. To quit, right
 - **Size:** make the PC window smaller or larger in the settings, from 80% to 200%, or with **Ctrl** and plus, minus, or the mouse wheel.
 - **Language:** English or German. Switch in the settings (gear at the bottom left), on the phone under **Edit**, or by right-clicking the icon next to the clock. New installations start in English.
 
-![AirDeck on the PC: a preview of the deck in the middle, the settings of the selected button on the right](bilder/pc-en.jpg)
+![AirDeck on the PC: a preview of the deck in the middle with the right-click menu of a button, its settings on the right](bilder/pc-en.jpg)
+
+![AirDeck on the PC: the deck in landscape, with the number of buttons and the colors on the right](bilder/pc-quer-en.jpg)
 
 ## Security
 

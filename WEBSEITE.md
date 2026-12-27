@@ -13,7 +13,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Stelle auf der Webseite:** Startbereich (Bild, Logo), Funktionen, Einrichten („oben rechts“ und „DE EN“ ersetzen)
 - **Text Deutsch:** Klick am PC auf eine Taste und ändere sie direkt daneben: Name, Farbe, Größe und was sie macht.
 - **Text Englisch:** Click a button on the PC and change it right next to it: name, color, size, and what it does.
-- **Bild:** `bilder/pc.jpg` und `bilder/pc-en.jpg` (neu). Logo: `bilder/logo.svg`
+- **Bild:** `bilder/pc.jpg` und `bilder/pc-en.jpg` (neu), im Querformat `bilder/pc-quer.jpg` und `bilder/pc-quer-en.jpg`. Logo: `bilder/logo.svg`
 
 ### 1.21.0: Tasten kopieren, einfügen und löschen
 

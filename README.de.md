@@ -54,7 +54,9 @@ Schließt du das Fenster, läuft AirDeck neben der Uhr weiter. Beenden kannst du
 - **Größe:** das PC-Fenster in den Einstellungen kleiner oder größer stellen, von 80 bis 200 %, oder mit **Strg** und Plus, Minus oder Mausrad.
 - **Sprache:** Deutsch oder Englisch. Umschalten in den Einstellungen (Zahnrad unten links), am Handy unter **Bearbeiten** oder per Rechtsklick auf das Symbol neben der Uhr. Neue Installationen starten auf Englisch.
 
-![AirDeck am PC: in der Mitte die Vorschau des Decks, rechts die Einstellungen der gewählten Taste](bilder/pc.jpg)
+![AirDeck am PC: in der Mitte die Vorschau des Decks mit dem Rechtsklick-Menü einer Taste, rechts ihre Einstellungen](bilder/pc.jpg)
+
+![AirDeck am PC: das Deck im Querformat, rechts die Anzahl der Tasten und die Farben](bilder/pc-quer.jpg)
 
 ## Sicherheit
 
