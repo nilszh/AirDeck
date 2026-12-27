@@ -24,6 +24,15 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** Copy buttons with Ctrl + C and Ctrl + V, even to another layout. A right-click shows you all the options.
 - **Bild:** keins
 
+### Nächste Version: Deck verkleinern
+
+- **Art:** neu
+- **Was ist anders:** Die Anzahl der Tasten wird am PC mit kleinen Rastern gewählt. Passt beim Verkleinern nicht mehr alles aufs Deck, fragt AirDeck nach: Überzählige löschen, alles leeren oder ein neues Profil in der neuen Größe erstellen.
+- **Stelle auf der Webseite:** Funktionen
+- **Text Deutsch:** Weniger Tasten gewünscht? AirDeck zeigt dir, was nicht mehr passt, und löscht nichts ohne Nachfrage.
+- **Text Englisch:** Want fewer buttons? AirDeck shows you what no longer fits and never deletes anything without asking.
+- **Bild:** keins
+
 ### Nächste Version: Lautstärke für einzelne Geräte und Programme
 
 - **Art:** neu

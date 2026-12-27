@@ -163,6 +163,12 @@ iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;outline:1px 
 .sws [aria-pressed=true]{border-color:#fff}
 .grids{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .grids button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:8px 0 5px;border-radius:9px;background:var(--card);text-align:center;font-weight:600;color:var(--dim)}
+.picks{display:grid;gap:8px}
+.picks button{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--edge)}
+.picks button:hover:not(:disabled){border-color:var(--gold)}
+.picks button:disabled{opacity:.5}
+.picks b,.picks small{display:block}
+.picks small{color:var(--dim);font-size:13px}
 .grids .tiles{display:grid;gap:2px;margin:auto}
 .grids .tiles i{width:5px;height:5px;border-radius:1.5px;background:currentColor}
 .grids [aria-pressed=true] .tiles{color:var(--gold)}
@@ -676,13 +682,30 @@ function ground(key, title, b, modes, on, item) {
       h('label', {}, h('span', { c: 'val dim small' }, T('Abdunkeln'), pct), h('input', { type: 'range', min: 0, max: 70, step: 5, value: b.dim, oninput: (e) => { b.dim = +e.target.value; pct.textContent = b.dim + ' %'; on(false); }, onchange: () => on(true) }))]]);
 }
 // Nichts ausgewählt: Aussehen des ganzen Layouts
+// Passt nicht mehr alles aufs Deck, entscheidet der Nutzer, was damit passiert.
+function pickGrid(id, a, b) {
+  const gone = dk() ? dk().tooMany(id, a, b) : [], n = a * b, l = nowLay(), full = l.profiles.length >= 10;
+  if (!gone.length) return act((x) => x.grid(id, a, b));
+  const pick = (icon, title, text, f, more) => h('button', { type: 'button', onclick: () => { $('dlg').close(); f(); }, ...more }, ic(icon), h('span', { c: 'grow' }, h('b', {}, title), h('small', {}, text)));
+  const drop = (how, ok) => () => act((x) => x.grid(id, a, b, how).then(() => say(ok)));
+  dialog(T('Nicht alles passt auf ') + n + T(' Tasten'), h('div', { c: 'body' },
+    h('p', { c: 'dim' }, T('Dafür ist kein Platz mehr: '), h('b', {}, gone.join(', '))),
+    h('div', { c: 'picks' },
+      pick('trash', T('Überzählige löschen'), T('Nur das oben Genannte wird gelöscht.'), drop('cut', T('Gelöscht.'))),
+      pick('stop', T('Alles leeren'), T('Alle Tasten und Widgets in diesem Profil werden gelöscht.'), drop('empty', T('Alles geleert.'))),
+      pick('plus', T('Neues Profil erstellen'), full ? T('Dieses Layout hat schon 10 Profile.') : T('Leer und in der neuen Größe. Das bisherige Profil bleibt, wie es ist.'), async () => {
+        const made = await profile('add', l, '');
+        if (made && await run(() => deck().grid(id, a, b))) renameProfile(l, made, T('Neues Profil'), T('Wie soll das Profil heißen?'));
+      }, { disabled: full })),
+    btn(T('Abbrechen'), '', () => $('dlg').close())), true);
+}
 function lookForm(d, { layout: l }) {
   const o = l.look || {}, id = l.id, k = { back: { ...NONE(), ...o.back }, gap: { ...NONE(), ...o.gap }, keys: { ...NONE(), ...o.keys }, clear: o.clear || 0, full: !!o.full };
   const on = (save) => { if (save) return act((x) => x.look(id, k)); peek((x) => x.preview(id, k)); }, pct = h('span', {}, k.clear + ' %'), own = l.items.filter((x) => x.bg).length;
   const p = l.profiles.length > 1 && l.profiles.find((x) => x.id === l.profile), is = (a, b) => (a ? k.back.mode === 'grad' && k.back.a === a && k.back.b === b : k.back.mode === 'none');
   return h('div', { c: 'form' },
     h('div', {}, h('h2', {}, T('Aussehen')), h('p', { c: 'dim small' }, T('Gilt für ') + l.name + (p ? ', ' + T('Profil ') + p.name : '') + T('. Für eine einzelne Taste klick sie im Deck an.'))),
-    group(T('Anzahl der Tasten'), h('div', { c: 'grids' }, GRIDS.map(([a, b]) => h('button', { type: 'button', title: wide ? a + ' × ' + b : b + ' × ' + a, 'aria-label': a * b + T(' Tasten'), 'aria-pressed': String(a === (l.cols || 4) && b === (l.rows || 3)), onclick: () => act((x) => x.grid(id, a, b)) }, h('span', { c: 'tiles', s: `grid-template-columns:repeat(${wide ? a : b},5px)` }, Array.from({ length: a * b }, () => h('i'))), a * b)))),
+    group(T('Anzahl der Tasten'), h('div', { c: 'grids' }, GRIDS.map(([a, b]) => h('button', { type: 'button', title: wide ? a + ' × ' + b : b + ' × ' + a, 'aria-label': a * b + T(' Tasten'), 'aria-pressed': String(a === (l.cols || 4) && b === (l.rows || 3)), onclick: () => pickGrid(id, a, b) }, h('span', { c: 'tiles', s: `grid-template-columns:repeat(${wide ? a : b},5px)` }, Array.from({ length: a * b }, () => h('i'))), a * b)))),
     group(T('Tasten'), seg([[false, T('Dunkel')], [true, T('Farbig')]], k.full, (v) => { k.full = v; on(true); }, T('Tasten'))),
     group(T('Farbthema'), h('div', { c: 'themes' }, THEMES.map(([n, a, b]) => h('button', { type: 'button', title: n, 'aria-label': n, 'aria-pressed': String(is(a, b)), s: 'background:' + (a ? `linear-gradient(to bottom right,${a},${b})` : '#1D2024'), onclick: () => { Object.assign(k.back, a ? { mode: 'grad', a, b, dir: 'br' } : { mode: 'none' }); on(true); } })))),
     h('details', { open: fine, ontoggle: (e) => { fine = e.target.open; } }, h('summary', {}, T('Feinheiten'), ic('down')), h('div', { c: 'form' },

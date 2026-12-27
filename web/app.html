@@ -1289,7 +1289,7 @@ window.deck = {
     return save();
   }),
   sizes: SIZES,
-  resize: (layout, cols, rows) => deck.run(layout, (l) => resize(l, cols, rows)),
+  resize: (layout, cols, rows, how) => deck.run(layout, (l) => resize(l, cols, rows, how)),
   change: (layout, id, what) => deck.run(layout, (l) => {
     const it = l.items.find((x) => x.id === id);
     if (!it) { say(T("Dieses GIF liegt nicht mehr auf dem Deck."), true); return false; }
@@ -1356,7 +1356,12 @@ if (BARE) Object.assign(deck, {
   set: (what) => act((l, it) => it && Object.assign(it, what)),
   look: (id, look, all) => queue(() => { layouts.forEach((l) => { if (all || l.id === id) l.look = look; }); return save(); }),
   plain: (id) => queue(() => { layouts.forEach((l) => { if (l.id === id) l.items.forEach((x) => { delete x.bg; }); }); return save(); }),
-  grid: (id, cols, rows) => queue(() => deck.resize(id, cols, rows)),
+  grid: (id, cols, rows, how) => queue(() => deck.resize(id, cols, rows, how)),
+  // Namen von allem, was nicht mehr passt, auch von Tasten unter einem GIF
+  tooMany(id, cols, rows) {
+    const name = (it) => (it.kind === 'widget' ? WIDGETS[it.widget] : stockName(it));
+    return tooMany(layouts.find((l) => l.id === id), cols, rows).flatMap((it) => [it, ...(it.under || []).filter(Boolean)]).map(name);
+  },
   gif: (id, media) => queue(async () => {
     await deck.put(id, media, '1');
     const it = current().items.find((x) => x.widget === 'gif' && x.media === media);
@@ -1399,15 +1404,31 @@ if (BARE) Object.assign(deck, {
 });
 
 // Anzahl der Knöpfe ändern. Was in das neue Raster passt, bleibt in seiner Zeile und Spalte.
-function resize(l, cols, rows) {
-  const need = l.items.reduce((s, it) => s + area(it), 0), undo = JSON.stringify(l), before = [tallOf(l), wideOf(l)];
-  if (need > cols * rows) { say(EN ? `${need} spots are in use here. Remove ${need - cols * rows} of them first.` : `Hier sind ${need} Felder belegt. Nimm zuerst ${need - cols * rows} davon weg.`, true); return false; }
+function regrid(l, cols, rows) {
+  const before = [tallOf(l), wideOf(l)];
   l.cols = cols; l.rows = rows;
   [tallOf(l), wideOf(l)].forEach((g, i) => l.items.forEach((it) => {
     const p = it[g.pos], x = p % before[i].cols, y = p / before[i].cols | 0;
     it[g.pos] = x < g.cols && y < g.rows ? y * g.cols + x : undefined;
   }));
-  if (!fitAll(l)) { Object.assign(l, JSON.parse(undo)); l.cols = before[1].cols; l.rows = before[1].rows; draw(); say(T('Dafür ist nicht genug Platz. Nimm zuerst ein Widget weg.'), true); return false; }
+  return fitAll(l);
+}
+// Was für das kleinere Raster zu viel ist, von hinten gezählt. Ändert nichts.
+function tooMany(l, cols, rows) {
+  const pos = geo(l).pos, order = [...l.items].sort((a, b) => a[pos] - b[pos]);
+  for (let n = order.length; n > 0; n--) {
+    const t = JSON.parse(JSON.stringify({ ...l, items: order.slice(0, n) }));
+    if (t.items.reduce((s, it) => s + area(it), 0) <= cols * rows && regrid(t, cols, rows)) return order.slice(n);
+  }
+  return order;
+}
+// how: 'cut' nimmt weg, was zu viel ist, 'empty' alles
+function resize(l, cols, rows, how) {
+  const all = l.items;
+  if (how) { const gone = how === 'cut' ? tooMany(l, cols, rows) : all; l.items = all.filter((x) => !gone.includes(x)); }
+  const need = l.items.reduce((s, it) => s + area(it), 0), undo = JSON.stringify({ ...l, items: all }), was = wideOf(l);
+  if (need > cols * rows) { say(EN ? `${need} spots are in use here. Remove ${need - cols * rows} of them first.` : `Hier sind ${need} Felder belegt. Nimm zuerst ${need - cols * rows} davon weg.`, true); return false; }
+  if (!regrid(l, cols, rows)) { Object.assign(l, JSON.parse(undo)); l.cols = was.cols; l.rows = was.rows; draw(); say(T('Dafür ist nicht genug Platz. Nimm zuerst ein Widget weg.'), true); return false; }
   sel = [];
   return save();
 }
