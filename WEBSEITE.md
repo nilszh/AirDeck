@@ -9,11 +9,20 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 ### Nächste Version: neues Fenster am PC und neues Logo
 
 - **Art:** geändert
-- **Was ist anders:** Das PC-Fenster ist neu aufgeteilt: links die Bereiche Deck, Automatik, Geräte, Bilder und Discord (die Leiste lässt sich einklappen), in der Mitte die Vorschau, rechts die Einstellungen zu dem, was man anklickt. „Handy koppeln“ steht jetzt links statt oben rechts, die Sprache in den Einstellungen statt als „DE EN“ oben. Programm, Setup und das Symbol auf dem Handy zeigen das Logo von GitHub.
+- **Was ist anders:** Das PC-Fenster ist neu aufgeteilt: links die Bereiche Deck, Automatik, Geräte und Bilder (die Leiste lässt sich einklappen), in der Mitte die Vorschau, rechts die Einstellungen zu dem, was man anklickt. „Handy koppeln“ steht jetzt links statt oben rechts, die Sprache in den Einstellungen statt als „DE EN“ oben. Programm, Setup und das Symbol auf dem Handy zeigen das Logo von GitHub.
 - **Stelle auf der Webseite:** Startbereich (Bild, Logo), Funktionen, Einrichten („oben rechts“ und „DE EN“ ersetzen)
 - **Text Deutsch:** Klick am PC auf eine Taste und ändere sie direkt daneben: Name, Farbe, Größe und was sie macht.
 - **Text Englisch:** Click a button on the PC and change it right next to it: name, color, size, and what it does.
 - **Bild:** `bilder/pc.jpg` und `bilder/pc-en.jpg` (neu). Logo: `bilder/logo.svg`
+
+### Nächste Version: Lautstärke für einzelne Geräte und Programme
+
+- **Art:** neu
+- **Was ist anders:** Jedes Lautstärke-Widget hat eine eigene Auswahl: Standardgerät, alle Ausgabegeräte, einzelne Geräte oder einzelne Programme, auch mehrere zusammen. Dazu eine eigene Beschriftung.
+- **Stelle auf der Webseite:** Funktionen (Widgets)
+- **Text Deutsch:** Ein Regler für Game, einer für Voice und einer nur für die Musik: Du bestimmst, was jeder Lautstärkeregler regelt.
+- **Text Englisch:** One control for game, one for voice, and one just for music: you decide what each volume control changes.
+- **Bild:** keins
 
 ### Nächste Version: portable Version
 

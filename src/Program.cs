@@ -408,13 +408,18 @@ static class Program
 
     // Windows wird höchstens alle 100 ms gefragt, egal wie viele Geräte gerade zuschauen.
     static readonly object swGate = new object();
-    static int swMic = -1, swSound = -1, swVolume = -1, swTime;
+    static int swMic = -1, swSound = -1, swVolume = -1, swTime, volTime;
+    static Dictionary<string, int> swVols = new Dictionary<string, int>();
     static D Switches()
     {
         lock (swGate)
         {
             if (swTime == 0 || Environment.TickCount - swTime >= 100) { swMic = OnOff(1); swSound = OnOff(0); try { swVolume = Audio.Volume(); } catch { swVolume = -1; } swTime = Environment.TickCount; }
-            return J.New("mic", swMic, "volmute", swSound, "dcmic", Discord.Mic, "dcsound", Discord.Sound, "dcstream", Discord.Stream, "volume", swVolume);
+            // Einzelne Geräte und Programme zu fragen dauert länger, deshalb seltener.
+            if (volTime == 0 || Environment.TickCount - volTime >= 400) { try { swVols = Sound.Levels(Config.Volumes()); } catch (Exception e) { swVols = new Dictionary<string, int>(); Log.Write("Lautstärke: " + e.Message); } volTime = Environment.TickCount; }
+            var r = J.New("mic", swMic, "volmute", swSound, "dcmic", Discord.Mic, "dcsound", Discord.Sound, "dcstream", Discord.Stream, "volume", swVolume);
+            foreach (var v in swVols) r["vol:" + v.Key] = v.Value;
+            return r;
         }
     }
 
@@ -451,6 +456,7 @@ static class Program
                 return a != null && J.S(a, "type") == "app" && Library.Apps.TryGetValue(J.S(a, "id"), out app) ? Icons.For(app) : null;
             }
             if (path.StartsWith("/api/profile/icon/")) return Pictures.Get(path.Substring(18));
+            if (path == "/api/audio") return Sound.Choices();
             if (path == "/api/share") return Discord.Choices();
             if (path.StartsWith("/api/share/pic/")) return Discord.Picture(path.Substring(15));
             if (path.StartsWith("/api/share/icon/")) return Discord.Icon(path.Substring(16));
@@ -491,6 +497,15 @@ static class Program
         {
             string c = J.S(b, "cmd");
             if (Array.IndexOf(new[] { "prev", "play", "next", "volup", "voldown", "volmute" }, c) < 0) throw new Bad(Lang.T("Unbekannter Befehl."));
+            // Ein Lautstärke-Widget schickt nur seine Kennung. Was es regelt, steht am PC.
+            string[] targets;
+            if (c.StartsWith("vol") && c != "volmute" && Config.Volumes().TryGetValue(J.S(b, "id"), out targets))
+            {
+                int level = Sound.Change(targets, c == "volup" ? 5 : -5);
+                lock (swGate) volTime = 0;
+                if (level < 0) throw new Bad(Lang.T("Hier gibt es gerade nichts zu regeln. Das Gerät ist aus oder das Programm hat keinen Ton."));
+                return J.New("msg", Lang.T("Lautstärke ") + level + " %", "volume", level);
+            }
             string msg = Actions.Cmd(c);
             lock (swGate) swTime = 0; // gleich neu messen
             return J.New("msg", msg, "volume", Switches()["volume"]);

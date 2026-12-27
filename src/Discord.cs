@@ -103,7 +103,7 @@ static class Discord
 
     static void NeedOn()
     {
-        if (status != "on") throw new Bad(status == "closed" ? Lang.T("Discord ist am PC nicht geöffnet.") : Lang.T("Discord ist noch nicht verbunden. Das geht am PC in AirDeck unter „Discord“."));
+        if (status != "on") throw new Bad(status == "closed" ? Lang.T("Discord ist am PC nicht geöffnet.") : Lang.T("Discord ist noch nicht verbunden. Das geht am PC in AirDeck unter „Einstellungen“."));
     }
 
     static void NeedCall()

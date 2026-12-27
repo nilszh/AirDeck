@@ -291,6 +291,32 @@ static class Config
         }
     }
 
+    // Was ein Lautstärke-Widget regelt, siehe Sound. Ohne Angabe das Standardgerät.
+    static void Vol(D to, D from)
+    {
+        var l = new List<object>();
+        foreach (var o in J.A(from, "vol"))
+        {
+            string id = J.S(o as D, "id");
+            if (l.Count < 12 && Sound.Valid(id)) l.Add(J.New("id", id, "name", Cut(J.S(o as D, "name"), 80)));
+        }
+        if (l.Count > 0) to["vol"] = l.ToArray();
+        string label = Cut(J.S(from, "label"), 24);
+        if (label != "") to["label"] = label;
+    }
+
+    // Alle Lautstärke-Widgets mit eigener Auswahl: Kennung des Widgets und seine Ziele.
+    public static Dictionary<string, string[]> Volumes()
+    {
+        var r = new Dictionary<string, string[]>();
+        lock (gate) foreach (D l in J.A(data, "layouts")) foreach (D it in J.A(l, "items"))
+        {
+            var v = J.A(it, "vol");
+            if (v.Length > 0) r[J.S(it, "id")] = Array.ConvertAll<object, string>(v, delegate(object o) { return J.S(o as D, "id"); });
+        }
+        return r;
+    }
+
     public static int Rev() { lock (gate) return J.I(data, "rev"); }
 
     static string Cut(string s, int n) { s = (s ?? "").Trim(); return s.Length > n ? s.Substring(0, n) : s; }
@@ -475,6 +501,7 @@ static class Config
                         }
                         else OwnBack(c, it);
                         if (J.S(it, "widget") == "clock" && J.S(it, "secs") == "True") c["secs"] = true;
+                        if (J.S(it, "widget") == "volume") Vol(c, it);
                     }
                     else { c = CleanKey(it, had); if (span != "1") c["under"] = under.ToArray(); }
                     c["slot"] = slot; c["span"] = span;

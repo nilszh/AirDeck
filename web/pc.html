@@ -148,6 +148,11 @@ iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;outline:1px 
 .tile{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:#fff;overflow:hidden}
 .tile svg{width:56%;height:56%}
 .tile img{width:100%;height:100%;object-fit:contain}
+.vols{display:flex;flex-direction:column;gap:4px}
+.vols p{margin-top:6px}
+.vols button{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 12px;border-radius:10px;background:var(--card);font-weight:600;text-align:left;border:1px solid transparent}
+.vols button:hover{background:var(--up)}
+.vols button[aria-pressed=true]{border-color:var(--gold)}
 .act{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 6px 0 12px;border-radius:10px;background:var(--card)}
 .act .btn{min-height:36px}
 .sws{display:flex;gap:6px}
@@ -649,6 +654,16 @@ const CATS = [['app', T('Programm'), 'app'], ['game', T('Spiel'), 'game'], ['url
 const CAT = Object.fromEntries(CATS.map((c) => [c[0], c]));
 const catOf = (a) => (a.type === 'cmd' && a.id.startsWith('dc') ? 'dc' : a.type);
 const what = (a) => { const k = dk().kit; return a.type === 'url' ? a.id : a.type === 'folder' ? k.FOLDERS[a.id] : a.type === 'cmd' ? (k.CMDS[a.id] || [a.id])[0] : a.type === 'macro' ? a.steps.map(what).join(', ') : a.label || a.id; };
+// Was ein Lautstärke-Widget regelt: Standardgerät, alle, einzelne Geräte oder Programme
+let sound = { devices: [], apps: [] };
+function volForm(k, i, set) {
+  const box = h('div', { c: 'vols' }), label = h('input', { type: 'text', value: i.label || '', maxLength: 24, placeholder: k.volName({ vol: i.vol }), 'aria-label': T('Beschriftung'), onkeydown: enterSaves, onchange: () => set({ label: label.value.trim() }) });
+  const fill = () => box.replaceChildren(...k.volRows(i.vol, sound).flatMap(([t, rows]) => [...(t && rows.length ? [h('p', { c: 'dim small' }, t)] : []),
+    ...rows.map(([x, n, on, gone]) => h('button', { type: 'button', title: n, 'aria-pressed': String(on), onclick: () => set({ vol: k.volPick(i.vol, x) }) }, ic(!x || x.id === 'all' || x.id.startsWith('dev:') ? 'vol' : 'app'), h('span', { c: 'grow cut' }, n), gone && h('span', { c: 'dim small' }, T('Gerade nicht da'))))]));
+  fill();
+  api('audio').then((c) => { if (JSON.stringify(c) !== JSON.stringify(sound)) { sound = c; fill(); } }, () => {});
+  return [group(T('Was regeln?'), box, h('p', { c: 'dim small' }, T('Du kannst mehrere wählen. Programme stehen hier, sobald sie Ton haben.'))), group(T('Beschriftung'), label)];
+}
 // Taste oder Widget ausgewählt
 function itemForm(d, { item: i, span, layout: l }) {
   const k = d.kit, key = i.kind === 'key', b = { ...NONE(), ...i.bg }, pic = { crop: i.crop }, title = key ? k.name(i) : k.WIDGETS[i.widget], set = (x) => act((y) => y.set(x));
@@ -659,6 +674,7 @@ function itemForm(d, { item: i, span, layout: l }) {
     key && group('Name', name),
     group(key ? T('Das passiert beim Tippen') : T('Inhalt'), h('div', { c: 'act' }, h('span', { c: 'grow cut', title: key ? what(i.action) : '' }, key ? what(i.action) : title), btn(T('Ändern'), '', () => openPicker(i)))),
     i.widget === 'gif' && group(T('Bild'), chooser(i.media, (id) => set({ media: id, ...(id !== i.media && { crop: undefined }) })), seg([['fill', T('Füllen')], ['all', T('Ganz zeigen')]], i.show === 'all' ? 'all' : 'fill', (v) => set({ show: v }), T('Darstellung')), i.media && i.show !== 'all' && k.cropper(pic, i.media, i, false, (save) => { const x = { crop: pic.crop }; if (save) set(x); else peek((y) => y.peek(x)); })),
+    i.widget === 'volume' && volForm(k, i, set),
     i.widget === 'clock' && h('div', { c: 'row' }, h('span', { c: 'grow' }, T('Sekunden anzeigen')), sw(i.secs, (v) => set({ secs: v }), T('Sekunden anzeigen'))),
     group(T('Größe'), seg([['1', '1×1'], ['h', T('2 breit')], ['v', T('2 hoch')], ['q', '2×2']].filter(([x]) => key || i.widget === 'gif' || x === 'h' || x === 'v'), span, (v) => act((x) => x.size(v)), T('Größe'))),
     key && group(T('Farbe'), k.isSwitch(i.action) ? h('p', { c: 'note' }, T('Zeigt grün für an und rot für aus.')) : h('div', { c: 'sws' }, Object.entries(k.COLORS).map(([n, c]) => h('button', { type: 'button', title: T(n), 'aria-label': T(n), 'aria-pressed': String(c === i.color), s: 'background:' + c, onclick: () => set({ color: c }) })))),
@@ -720,7 +736,7 @@ async function openPicker(old) {
     }
     const note = (t) => h('p', { c: 'extra dim small' }, t), all = LIB[st.cat];
     list.replaceChildren(...(st.cat === 'url' ? [address()] : []), ...all.map((x) => opt(st.cat, x)),
-      ...(st.cat === 'app' ? [ownForm(() => openPicker(old))] : st.cat === 'game' ? [note(T('AirDeck findet Spiele selbst: Steam, Epic Games, Riot, Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG und Minecraft.'))] : st.cat === 'dc' && adm.discord.status !== 'on' ? [note(T('Discord ist gerade nicht verbunden. Einrichten kannst du es links unter „Discord“.'))] : []));
+      ...(st.cat === 'app' ? [ownForm(() => openPicker(old))] : st.cat === 'game' ? [note(T('AirDeck findet Spiele selbst: Steam, Epic Games, Riot, Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG und Minecraft.'))] : st.cat === 'dc' && adm.discord.status !== 'on' ? [note(T('Discord ist gerade nicht verbunden. Einrichten kannst du es unter „Einstellungen“.'))] : []));
   }
   fill();
   dialog(old ? T('Wodurch ersetzen?') : T('Was soll hierhin?'), h('div', { c: 'picker' }, h('div', { c: 'find' }, ic('search'), search), h('div', { c: 'pick' }, cats, list)), false, () => { if (!done && !old && dk()) dk().clear(); });
@@ -737,7 +753,7 @@ function ownForm(after) {
 }
 
 // ---- Seiten ----
-const PAGES = [['deck', 'Deck', 'app'], ['auto', T('Automatik'), 'swap'], ['dev', T('Geräte'), 'phone'], ['pics', T('Bilder'), 'image'], ['dc', 'Discord', 'discord']];
+const PAGES = [['deck', 'Deck', 'app'], ['auto', T('Automatik'), 'swap'], ['dev', T('Geräte'), 'phone'], ['pics', T('Bilder'), 'image']];
 const names = () => lay.layouts.map((l) => [l.id, l.name]);
 const head = (t, sub) => h('header', {}, h('h1', {}, t), h('p', {}, sub));
 function go(p) {
@@ -756,7 +772,7 @@ function drawPage(force) {
   const s = JSON.stringify([page, adm.devices, adm.auto, adm.bar, adm.edit, adm.rules, adm.fallback, adm.extraGames, adm.games, adm.pc, adm.autostart, adm.version, adm.scale, adm.discord, adm.update.version, adm.update.state, lay.rev, ids, dcOpen]);
   if (!force && (s === pageSig || typing($('page')))) return;
   pageSig = s;
-  refill($('page'), ({ auto: autoPage, dev: devPage, pics: picsPage, dc: discordPage, set: setPage })[page]());
+  refill($('page'), ({ auto: autoPage, dev: devPage, pics: picsPage, set: setPage })[page]());
 }
 const saveRules = () => run(() => api('admin/rules', { rules: adm.rules, fallback: adm.fallback, extraGames: adm.extraGames }), T('Gespeichert.'));
 function autoPage() {
@@ -807,14 +823,12 @@ const dcForm = h('form', { c: 'body', s: 'padding:4px 16px 18px;flex:none', onsu
     h('li', {}, T('Kopier auf derselben Seite die „Client ID“ hier hinein. Klick dann auf „Reset Secret“ und kopier auch das „Client Secret“.')), h('li', {}, T('Klick hier auf „Verbinden“ und bestätige das Fenster, das in Discord aufgeht.'))),
   h('div', { c: 'two' }, h('input', { type: 'text', name: 'id', placeholder: 'Client ID', 'aria-label': 'Client ID', inputMode: 'numeric', autocomplete: 'off', required: true }), h('input', { type: 'password', name: 'secret', placeholder: 'Client Secret', 'aria-label': 'Client Secret', autocomplete: 'off', required: true })),
   h('p', { c: 'dim small' }, T('Beides bleibt verschlüsselt auf diesem PC und geht nur an Discord. Gib das Client Secret niemandem weiter.')), h('button', { c: 'btn pri' }, T('Verbinden')));
-function discordPage() {
+function discordCard() {
   const d = adm.discord, bad = ['login', 'error'].includes(d.status);
-  const text = { off: T('Danach findest du die Tasten im Deck unter „Discord“.'), closed: T('Discord ist nicht geöffnet. Sobald du es startest, verbindet sich AirDeck.'), wait: T('Verbindet sich mit Discord …'), on: T('Verbunden') + (d.user ? T(' als ') + d.user : '') + (d.share ? '.' : T('. Streamen erlaubt Discord gerade nicht.')) };
-  return [head('Discord', T('Mikro, Sound und Bildschirm-Stream per Taste schalten.')),
-    h('div', { c: 'card' }, line(d.known ? T('Verbindung') : T('Noch nicht eingerichtet'), [d.known && h('i', { c: 'dot' + (d.status === 'on' ? '' : bad ? ' bad' : ' off'), s: 'display:inline-block;margin-right:7px' }), text[d.status] || d.note],
+  const text = { off: T('Mikro, Sound und Bildschirm-Stream per Taste schalten.'), closed: T('Discord ist nicht geöffnet. Sobald du es startest, verbindet sich AirDeck.'), wait: T('Verbindet sich mit Discord …'), on: T('Verbunden') + (d.user ? T(' als ') + d.user : '') + (d.share ? '.' : T('. Streamen erlaubt Discord gerade nicht.')) };
+  return h('div', { c: 'card' }, line('Discord', [d.known && h('i', { c: 'dot' + (d.status === 'on' ? '' : bad ? ' bad' : ' off'), s: 'display:inline-block;margin-right:7px' }), text[d.status] || d.note],
     bad && d.known && btn(T('Verbinden'), '', () => run(() => api('admin/discord', { connect: true })), 'pri'), d.known && btn(T('Trennen'), '', () => run(() => api('admin/discord', { off: true }), T('Discord ist getrennt.'))),
-    d.known && bad && btn(dcOpen ? T('Schließen') : T('Neu einrichten'), '', () => { dcOpen = !dcOpen; drawPage(true); }))),
-    (!d.known || bad && dcOpen) && h('div', { c: 'card' }, h('div', { c: 'title' }, h('h2', {}, T('Einrichten'))), dcForm)];
+    (!d.known || bad) && btn(dcOpen ? T('Schließen') : T('Einrichten'), '', () => { dcOpen = !dcOpen; drawPage(true); }, !d.known && !dcOpen ? 'pri' : '')), (!d.known || bad) && dcOpen && dcForm);
 }
 // Größe des ganzen Fensters. Ohne eigenes Fenster ist scale 0, dann gilt der Zoom des Browsers.
 const SCALES = [80, 90, 100, 110, 125, 150, 175, 200];
@@ -848,6 +862,7 @@ function setPage() {
       line(T('Sprache'), T('Gilt für den PC und alle Geräte.'), seg([['de', 'Deutsch'], ['en', 'English']], EN ? 'en' : 'de', (lang) => api('lang', { lang }).then(() => location.reload(), (e) => say(e.message)), T('Sprache'))),
       adm.scale > 0 && line(T('Größe'), T('Kommt zur Skalierung von Windows dazu. Geht auch mit Strg und Plus, Minus oder Mausrad. Strg + 0 stellt immer 100 % ein.'), select(SCALES.map((n) => [n, n + ' %']), adm.scale, (n) => setScale(+n), T('Größe'))),
       line(T('Mit Windows starten'), T('Schließt du das Fenster, läuft AirDeck neben der Uhr weiter. Beenden kannst du es dort mit einem Rechtsklick.'), sw(adm.autostart, (on) => run(() => api('admin/autostart', { on }), on ? T('Startet jetzt mit Windows.') : T('Startet nicht mehr mit Windows.')), T('Mit Windows starten')))),
+    discordCard(),
     h('div', { c: 'card' }, line(T('Eigene Programme'), T('Für Programme, die AirDeck nicht selbst findet. Danach liegen sie in der Auswahl für Tasten.'), btn(T('Hinzufügen'), 'plus', () => dialog(T('Eigenes Programm'), h('div', { c: 'body' }, ownForm(() => $('dlg').close())), true)))),
     h('div', { c: 'card' }, line(u.fresh ? 'Version ' + u.version + T(' ist da') : 'Version ' + adm.version, u.fresh ? T('Du benutzt Version ') + adm.version + '.' : T('Beim Öffnen sucht AirDeck selbst nach Updates.'), btn(T('Ältere Version …'), '', openOlder, '', { disabled: !!u.state }), u.fresh ? btn(T('Jetzt aktualisieren'), '', () => askVersion(u.version), 'pri', { disabled: !!u.state }) : btn(T('Nach Updates suchen'), '', searchUpdate, '', { disabled: !!u.state })),
       line(T('Fragen?'), [T('Schreib auf Discord an '), h('b', {}, 'edaterhater66'), '.'], btn(T('Name kopieren'), '', () => navigator.clipboard.writeText('edaterhater66').then(() => say(T('Name kopiert.')), () => say(T('Kopieren hat nicht geklappt.')))), btn(T('Server öffnen'), '', () => api('admin/open', { what: 'discord' }).catch((e) => say(e.message)))))];

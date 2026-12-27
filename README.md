@@ -45,7 +45,7 @@ If you close the window, AirDeck keeps running next to the clock. To quit, right
 - **Buttons:** programs, games (Steam, Epic Games, Riot, Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG, and Minecraft), websites, folders, and commands such as locking the PC. AirDeck finds programs and games by itself. If a program is already running, the button brings it to the front.
 - **Sequences:** one button runs up to ten steps in a row.
 - **Layouts:** up to eight, each with several profiles. On request, they switch automatically, for example when a game is running or a certain program is in front.
-- **Widgets:** time, music, PC load, volume, and GIFs. Graphics card values are only available with NVIDIA.
+- **Widgets:** time, music, PC load, volume, and GIFs. Each volume control can have its own target: the default device, all output devices, single ones such as the game and voice outputs of a headset, or just certain programs. Graphics card values are only available with NVIDIA.
 - **Discord:** toggle microphone and sound, and stream your screen. This needs your own free Discord app once, and AirDeck guides you through it.
 - **Appearance:** your own colors, pictures, and GIFs, for the whole deck or single buttons. Move, zoom, and rotate them until they fit. Portrait and landscape each have their own arrangement and crop.
 - **Safety prompt:** AirDeck asks before a button ends a game or a stream.

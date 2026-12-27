@@ -214,6 +214,15 @@ dialog::backdrop{background:#000A}
 .low .music .sml{display:none}
 .low .volume:not(.tall){flex-direction:row;align-items:center;gap:8px}
 .low .volume:not(.tall) .big{font-size:22px;flex:none}
+.volume .sml{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}
+.tall.volume .sml{text-align:center}
+.many .vh .big{font-size:26px;line-height:30px}
+.many .vh .sml{line-height:15px;font-size:13px}
+.low .vh .sml{display:block;white-space:nowrap}
+.vh{display:flex;align-items:center;gap:8px;width:100%;min-width:0}
+.vh .big{flex:none}
+.vh .sml{min-width:0}
+.low .vh{flex:1;flex-direction:column;align-items:flex-start;gap:0}
 .low .volume:not(.tall) .ctl{flex:1;width:auto;min-width:0}
 .low .perf{gap:0}
 .low .row,.low .row span{font-size:13px;line-height:16px}
@@ -696,7 +705,7 @@ const gif = (id) => gifs[id] || (gifs[id] = fetch("/api/gifs/" + id, { headers: 
 
 function widget(it) {
   const tall = it[geo().span] === "v", box = el('div', { className: "cell wid " + it.widget + (tall ? ' tall' : '') });
-  const ctl = (cmd, ic, name) => el('button', { ariaLabel: name, disabled: edit, onclick: () => (cmd === 'volup' || cmd === 'voldown' ? nudge(cmd === 'volup' ? 5 : -5, cmd) : send('cmd', { cmd })) }, typeof ic === 'string' && ICONS[ic] ? icon(ic) : ic);
+  const ctl = (cmd, ic, name) => el('button', { ariaLabel: name, disabled: edit, onclick: () => (cmd === 'volup' || cmd === 'voldown' ? nudge(cmd === 'volup' ? 5 : -5, cmd, it) : send('cmd', { cmd })) }, typeof ic === 'string' && ICONS[ic] ? icon(ic) : ic);
   if (it.widget === 'clock') {
     const big = el('span', { className: 'big' }), sml = el('span', { className: 'sml' });
     box.append(big, sml);
@@ -721,9 +730,10 @@ function widget(it) {
     live.push((s) => { t.textContent = s.title || T('Nichts läuft'); a.textContent = s.artist; if (was !== s.playing) play.replaceChildren(icon((was = s.playing) ? 'pause' : 'start')); });
   } else if (it.widget === 'volume') {
     const v = el('span', { className: 'big' }), minus = ctl('voldown', '−', T('Leiser')), plus = ctl('volup', '+', T('Lauter'));
-    box.append(...(tall ? [el('div', { className: 'ctl' }, plus), v, el('span', { className: 'sml' }, T('Lautstärke')), el('div', { className: 'ctl' }, minus)] : [v, el('div', { className: 'ctl' }, minus, plus)]));
+    const cap = el('span', { className: 'sml', title: volName(it) }, volName(it)), own = it.label || (it.vol && it.vol.length);
+    box.append(...(tall ? [el('div', { className: 'ctl' }, plus), v, cap, el('div', { className: 'ctl' }, minus)] : [own ? el('div', { className: 'vh' }, v, cap) : v, el('div', { className: 'ctl' }, minus, plus)]));
     if (tall) box.style.justifyContent = 'space-between';
-    live.push((s) => { v.textContent = s.volume < 0 ? '–' : s.volume + (tall ? '' : ' %'); });
+    live.push((s) => { const n = volOf(s, it); v.textContent = n < 0 ? '–' : n + (tall ? '' : ' %'); });
   } else {
     const rows = ['CPU', T('Grafik'), 'RAM'].map((n) => { const b = el('b', {}); return [el('div', { className: 'row' }, el('span', {}, n), b), b]; });
     box.append(...rows.map((r) => r[0]));
@@ -733,6 +743,20 @@ function widget(it) {
     });
   }
   return box;
+}
+
+// Was ein Lautstärke-Widget regelt: vol = [{ id, name }], leer ist das Standardgerät.
+const volOf = (s, it) => { if (!it.vol || !it.vol.length) return s.volume; const n = s.sw && s.sw['vol:' + it.id]; return n === undefined ? -1 : n; };
+// „Kopfhörer (Headset Game)“ wird zu „Headset Game“, sonst zählt der Teil vor der Klammer.
+const shortDev = (n) => { const m = /^(.+?) \((.+)\)$/.exec(n); return !m ? n : /^(\d+- )?(lautsprecher|speakers?|kopfhörer|headphones?|headset( earphone)?)$/i.test(m[1]) ? m[2] : m[1]; };
+const volName = (it) => it.label || (!it.vol || !it.vol.length ? T('Lautstärke') : it.vol.map((x) => (x.id === 'all' ? T('Alle Geräte') : x.id.startsWith('dev:') ? shortDev(x.name) : x.name)).join(', '));
+// Antippen in der Auswahl: Standard und Alle gelten allein, Geräte und Programme lassen sich mischen.
+const volPick = (vol, x) => (!x ? [] : x.id === 'all' ? [x] : (vol || []).some((y) => y.id === x.id) ? vol.filter((y) => y.id !== x.id) : [...(vol || []).filter((y) => y.id !== 'all'), x].slice(-12));
+// Liste für die Auswahl: [Überschrift, [[Ziel, Name, gewählt, fehlt gerade]]]. Gewähltes bleibt stehen, auch wenn es gerade nicht da ist.
+function volRows(vol, c) {
+  vol = vol || [];
+  const has = (id) => vol.some((x) => x.id === id), of = (p, l) => [...l.map((x) => [x, x.name, has(x.id), false]), ...vol.filter((x) => x.id.startsWith(p) && !l.some((y) => y.id === x.id)).map((x) => [x, x.name, true, true])];
+  return [['', [[null, T('Standardgerät von Windows'), !vol.length, false], [{ id: 'all', name: '' }, T('Alle Ausgabegeräte'), has('all'), false]]], [T('Ausgabegeräte'), of('dev:', c.devices)], [T('Programme'), of('app:', c.apps)]];
 }
 
 const pics = {};
@@ -1011,14 +1035,17 @@ function fitSize() {
 async function send(path, body) { try { say((await api(path, body)).msg); tick(); } catch (e) { fail(e); } }
 // Lauter und leiser: die neue Zahl steht sofort da, der PC bestätigt sie danach.
 let volWait = 0;
-async function nudge(by, cmd) {
+// Solange Tipps unterwegs sind, bleiben die gezeigten Zahlen stehen.
+function keepVol(s, was) { s.volume = was.volume; for (const k in was.sw) if (k.startsWith('vol:') && s.sw && k in s.sw) s.sw[k] = was.sw[k]; }
+async function nudge(by, cmd, it) {
+  const now = state ? volOf(state, it) : -1, put = (n) => { if (it.vol && it.vol.length) { if (state.sw) state.sw['vol:' + it.id] = n; } else state.volume = n; live.forEach((f) => f(state)); };
   volWait++;
-  if (state && state.volume >= 0) { state.volume = Math.max(0, Math.min(100, state.volume + by)); live.forEach((f) => f(state)); }
+  if (now >= 0) put(Math.max(0, Math.min(100, now + by)));
   let v = null;
-  try { const r = await api('cmd', { cmd }); v = r.volume; say(r.msg); } catch (e) { fail(e); }
+  try { const r = await api('cmd', { cmd, id: it.id }); v = r.volume; say(r.msg); } catch (e) { fail(e); }
   volWait--;
   if (volWait) return; // erst nach dem letzten Tipp zählt die Antwort
-  if (v !== null && state) { state.volume = v; live.forEach((f) => f(state)); } else tick();
+  if (v !== null && state) put(v); else tick();
 }
 // „Discord: Bildschirm streamen“ gedrückt halten öffnet die Auswahl, auch wenn schon ein Stream läuft.
 const isStream = (it) => it.kind === 'key' && it.action.type === 'cmd' && it.action.id === 'dcstream';
@@ -1300,7 +1327,7 @@ function act(f) {
 }
 const full = () => { say(T('Dafür ist nicht genug Platz. Entferne zuerst ein Widget.'), true); return null; };
 if (BARE) Object.assign(deck, {
-  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, WIDGETS, TYPE_ICON, tile, cropper, isSwitch, sizeOf, name: stockName },
+  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, WIDGETS, TYPE_ICON, tile, cropper, isSwitch, sizeOf, name: stockName, volName, volPick, volRows },
   now() {
     const l = current(), it = l && sel.length ? at(sel[0]) : null;
     return l ? { layout: l, item: it || null, span: it ? it[geo().span] || '1' : '', moving: moving >= 0, state } : null;
@@ -1442,6 +1469,24 @@ function openCrop(it) {
     cropper(p, it.media, it, false, () => {}), el('div', { className: 'bar' }, el('button', { type: 'button', className: 'btn pri', onclick: () => { it.crop = p.crop; d.close(); save(); } }, T('Speichern'))));
   openBox(d);
 }
+// Auswahl am Handy, was ein Lautstärke-Widget regelt
+async function openVol(it) {
+  let c;
+  try { c = await api('audio'); } catch (e) { return fail(e); }
+  const d = $('sheet'), list = el('div', { className: 'list' });
+  let vol = it.vol || [];
+  const name = el('input', { type: 'text', value: it.label || '', maxLength: 24 });
+  const fill = () => {
+    const top = list.scrollTop;
+    list.replaceChildren(...volRows(vol, c).flatMap(([t, rows]) => [...(t && rows.length ? [el('p', {}, t)] : []), ...rows.map(([x, n, on, gone]) => el('button', { type: 'button', ariaPressed: String(on), onclick: () => { vol = volPick(vol, x); fill(); } }, el('span', {}, n), on ? el('span', {}, gone ? T('Gerade nicht da') : T('Gewählt')) : null))]), el('p', {}, T('Programme stehen hier, sobald sie Ton haben.')));
+    list.scrollTop = top;
+    name.placeholder = volName({ vol });
+  };
+  fill();
+  d.replaceChildren(el('header', {}, el('h1', { id: 'sheetTitle' }, T('Was regeln?')), el('button', { type: 'button', className: 'btn', style: 'flex:none', onclick: () => d.close() }, T('Abbrechen'))),
+    el('label', {}, T('Beschriftung'), name), list, el('div', { className: 'bar' }, el('button', { type: 'button', className: 'btn pri', onclick: () => { it.vol = vol; it.label = name.value.trim(); d.close(); save(); } }, T('Speichern'))));
+  openBox(d);
+}
 async function openGifs() {
   const d = $("sheet"), it = at(sel[0]), err = el("p", { role: "status" }), box = el("div", { className: "gifs" });
   const choose = (id) => { if (it.media !== id) delete it.crop; it.media = id; d.close(); save(); };
@@ -1504,7 +1549,8 @@ function drawFoot() {
     n.forEach((x) => { x.style.flexBasis = "40%"; });
     return f.replaceChildren(...n);
   }
-  if (sel.length === 2 || wid) return f.replaceChildren(...(wid && it.widget === 'clock' ? [b(it.secs ? T('− Sekunden') : T('+ Sekunden'), () => { it.secs = !it.secs; save(); })] : []), ...Object.entries(WIDGETS).map(([k, n]) => { const x = b(n, () => setWidget(k), true); x.style.flexBasis = "30%"; return x; }), ...(wid ? [b(T("Hintergrund"), () => openBack(it)), b(T("Verschieben"), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(it.under && it.under.some(Boolean) ? T('Tasten zurückholen') : T('Entfernen'), removeSel)] : []));
+  const third = (x) => { x.style.flexBasis = '30%'; return x; };
+  if (sel.length === 2 || wid) return f.replaceChildren(...(wid && it.widget === 'volume' ? [third(b(T('Was regeln?'), () => openVol(it), true))] : []), ...(wid && it.widget === 'clock' ? [b(it.secs ? T('− Sekunden') : T('+ Sekunden'), () => { it.secs = !it.secs; save(); })] : []), ...Object.entries(WIDGETS).map(([k, n]) => { const x = b(n, () => setWidget(k), true); x.style.flexBasis = "30%"; return x; }), ...(wid ? [b(T("Hintergrund"), () => openBack(it)), b(T("Verschieben"), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(it.under && it.under.some(Boolean) ? T('Tasten zurückholen') : T('Entfernen'), removeSel)].map(third) : []));
   if (it) {
     const n = [b(T('Ändern'), () => openSheet(it), true), b(T('Hintergrund'), () => openBack(it)), ...sizeBtns(), b(T('Verschieben'), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(T('GIF statt Taste'), () => addGif(sel[0])), b(T('Löschen'), removeSel)];
     n.forEach((x) => { x.style.flexBasis = "30%"; });
@@ -1587,7 +1633,7 @@ async function tick() {
   ticking = true;
   try {
     const s = await api('state'), was = state;
-    if (volWait && was) s.volume = was.volume;
+    if (volWait && was) keepVol(s, was);
     state = s;
     // Wurde am PC ein Layout für dieses Gerät gewählt oder gelöst, gilt das sofort.
     if (!LOCAL && !edit && (store.get('own') || '') !== s.own) { store.set('own', s.own); mode = 'auto'; store.set('mode', mode); was && (was.why = ''); }
@@ -1628,8 +1674,9 @@ async function follow() {
     if (document.hidden || !state || !state.sw) { await new Promise((r) => setTimeout(r, 300)); continue; }
     try {
       const r = await api('switches', { have: state.sw });
-      state.sw = r.sw;
-      if (!volWait) state.volume = r.sw.volume;
+      const was = { volume: state.volume, sw: state.sw };
+      state.sw = r.sw; state.volume = r.sw.volume;
+      if (volWait) keepVol(state, was);
       live.forEach((f) => f(state));
     } catch (e) { await new Promise((r) => setTimeout(r, 1500)); }
   }
