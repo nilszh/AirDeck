@@ -386,7 +386,7 @@ static class Program
             else if (path == "/api/admin/open")
             {
                 string what = J.S(b, "what");
-                Process.Start(what == "github" ? "https://github.com/Hxze420/AirDeck" : what == "web" ? "https://airdeck.nilszh.de" + (Lang.En ? "" : "/de") : "https://discord.gg/7M2S966R8e");
+                Process.Start(what == "github" ? "https://github.com/nilszh/AirDeck" : what == "web" ? "https://airdeck.nilszh.de" + (Lang.En ? "" : "/de") : "https://discord.gg/7M2S966R8e");
             }
             else if (path == "/api/admin/discord") Discord.Setup(b);
             else if (path == "/api/admin/name") Config.SetPcName(J.S(b, "name"));

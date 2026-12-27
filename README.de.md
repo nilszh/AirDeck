@@ -6,14 +6,14 @@
 
 [English](README.md) | **Deutsch**
 
-[![Build](https://github.com/Hxze420/AirDeck/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Hxze420/AirDeck/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/Hxze420/AirDeck?label=release&color=0d9488)](https://github.com/Hxze420/AirDeck/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Hxze420/AirDeck/AirDeck-Setup.exe?label=downloads&color=8b5cf6)](https://github.com/Hxze420/AirDeck/releases)
+[![Build](https://github.com/nilszh/AirDeck/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/nilszh/AirDeck/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/nilszh/AirDeck?label=release&color=0d9488)](https://github.com/nilszh/AirDeck/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/nilszh/AirDeck/AirDeck-Setup.exe?label=downloads&color=8b5cf6)](https://github.com/nilszh/AirDeck/releases)
 [![Lizenz: alle Rechte vorbehalten](https://img.shields.io/badge/license-all%20rights%20reserved-64748b)](LICENSE)
 [![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)](#starten)
 [![C#](https://img.shields.io/badge/C%23-.NET%20Framework%204.8-512bd4)](src)
 
-[**Download**](https://github.com/Hxze420/AirDeck/releases/latest/download/AirDeck-Setup.exe) · [Alle Versionen](https://github.com/Hxze420/AirDeck/releases) · [**Webseite**](https://airdeck.nilszh.de/de) · [Fehler melden oder Idee vorschlagen](https://github.com/Hxze420/AirDeck/issues/new)
+[**Download**](https://github.com/nilszh/AirDeck/releases/latest/download/AirDeck-Setup.exe) · [Alle Versionen](https://github.com/nilszh/AirDeck/releases) · [**Webseite**](https://airdeck.nilszh.de/de) · [Fehler melden oder Idee vorschlagen](https://github.com/nilszh/AirDeck/issues/new)
 
 Macht dein Handy oder Tablet zum Tastenfeld für den Windows-PC, ähnlich wie ein Stream Deck: Programme, Spiele und Webseiten per Tipp starten. Kostenlos und ohne Konto. Auf Deutsch und Englisch.
 
@@ -25,12 +25,12 @@ Macht dein Handy oder Tablet zum Tastenfeld für den Windows-PC, ähnlich wie ei
 
 ## Starten
 
-1. [`AirDeck-Setup.exe`](https://github.com/Hxze420/AirDeck/releases/latest/download/AirDeck-Setup.exe) laden und starten. Es installiert AirDeck für dein Benutzerkonto und braucht keine Administratorrechte.
+1. [`AirDeck-Setup.exe`](https://github.com/nilszh/AirDeck/releases/latest/download/AirDeck-Setup.exe) laden und starten. Es installiert AirDeck für dein Benutzerkonto und braucht keine Administratorrechte.
 2. Fragt Windows beim ersten Start nach der Firewall, klick auf „Zulassen“. Sonst erreicht das Handy den PC nicht.
 3. Klick in AirDeck links auf **Handy koppeln** und scanne den QR-Code mit der Handy-Kamera. Handy und PC müssen im selben Netzwerk sein.
 4. Am iPhone im Browser **Teilen → Zum Home-Bildschirm** wählen. So startet das Deck wie eine App.
 
-**Portabel:** Willst du nichts installieren, lade [`AirDeck-Portable.zip`](https://github.com/Hxze420/AirDeck/releases/latest/download/AirDeck-Portable.zip), entpack es in einen eigenen Ordner und starte `AirDeck.exe`. Layouts, Bilder und Einstellungen bleiben in diesem Ordner. Updates gehen dort genauso.
+**Portabel:** Willst du nichts installieren, lade [`AirDeck-Portable.zip`](https://github.com/nilszh/AirDeck/releases/latest/download/AirDeck-Portable.zip), entpack es in einen eigenen Ordner und starte `AirDeck.exe`. Layouts, Bilder und Einstellungen bleiben in diesem Ordner. Updates gehen dort genauso.
 
 Das Setup ist nicht signiert, deshalb kann Windows SmartScreen beim ersten Start warnen.
 

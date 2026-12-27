@@ -22,7 +22,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Stelle auf der Webseite:** Download, Einrichtung
 - **Text Deutsch:** Ohne Installation: ZIP entpacken und AirDeck.exe starten. Alles bleibt in einem Ordner.
 - **Text Englisch:** No installation: unpack the ZIP and start AirDeck.exe. Everything stays in one folder.
-- **Link:** https://github.com/Hxze420/AirDeck/releases/latest/download/AirDeck-Portable.zip
+- **Link:** https://github.com/nilszh/AirDeck/releases/latest/download/AirDeck-Portable.zip
 - **Bild:** keins
 
 ### Nächste Version: mehr Spiele

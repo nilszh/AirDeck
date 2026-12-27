@@ -6,14 +6,14 @@
 
 **English** | [Deutsch](README.de.md)
 
-[![Build](https://github.com/Hxze420/AirDeck/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Hxze420/AirDeck/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/Hxze420/AirDeck?label=release&color=0d9488)](https://github.com/Hxze420/AirDeck/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Hxze420/AirDeck/AirDeck-Setup.exe?label=downloads&color=8b5cf6)](https://github.com/Hxze420/AirDeck/releases)
+[![Build](https://github.com/nilszh/AirDeck/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/nilszh/AirDeck/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/nilszh/AirDeck?label=release&color=0d9488)](https://github.com/nilszh/AirDeck/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/nilszh/AirDeck/AirDeck-Setup.exe?label=downloads&color=8b5cf6)](https://github.com/nilszh/AirDeck/releases)
 [![License: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-64748b)](LICENSE)
 [![Windows 11](https://img.shields.io/badge/Windows-11-0078d4)](#get-started)
 [![C#](https://img.shields.io/badge/C%23-.NET%20Framework%204.8-512bd4)](src)
 
-[**Download**](https://github.com/Hxze420/AirDeck/releases/latest/download/AirDeck-Setup.exe) · [All versions](https://github.com/Hxze420/AirDeck/releases) · [**Website**](https://airdeck.nilszh.de) · [Report a bug or suggest an idea](https://github.com/Hxze420/AirDeck/issues/new)
+[**Download**](https://github.com/nilszh/AirDeck/releases/latest/download/AirDeck-Setup.exe) · [All versions](https://github.com/nilszh/AirDeck/releases) · [**Website**](https://airdeck.nilszh.de) · [Report a bug or suggest an idea](https://github.com/nilszh/AirDeck/issues/new)
 
 Turns your phone or tablet into a button panel for your Windows PC, much like a Stream Deck: start programs, games, and websites with one tap. Free and without an account. In English and German.
 
@@ -25,12 +25,12 @@ Turns your phone or tablet into a button panel for your Windows PC, much like a 
 
 ## Get started
 
-1. Download and start [`AirDeck-Setup.exe`](https://github.com/Hxze420/AirDeck/releases/latest/download/AirDeck-Setup.exe). It installs AirDeck for your user account and needs no administrator rights.
+1. Download and start [`AirDeck-Setup.exe`](https://github.com/nilszh/AirDeck/releases/latest/download/AirDeck-Setup.exe). It installs AirDeck for your user account and needs no administrator rights.
 2. If Windows asks about the firewall at the first start, allow access. Otherwise your phone can't reach the PC.
 3. In AirDeck, click **Pair phone** on the left and scan the QR code with your phone's camera. Phone and PC have to be on the same network.
 4. On an iPhone, choose **Share → Add to Home Screen** in the browser. The deck then opens like an app.
 
-**Portable:** if you don't want to install anything, download [`AirDeck-Portable.zip`](https://github.com/Hxze420/AirDeck/releases/latest/download/AirDeck-Portable.zip), unpack it into a folder of your own, and start `AirDeck.exe`. Layouts, pictures, and settings stay in that folder. Updates work there too.
+**Portable:** if you don't want to install anything, download [`AirDeck-Portable.zip`](https://github.com/nilszh/AirDeck/releases/latest/download/AirDeck-Portable.zip), unpack it into a folder of your own, and start `AirDeck.exe`. Layouts, pictures, and settings stay in that folder. Updates work there too.
 
 The setup is not signed, so Windows SmartScreen may warn you the first time you start it.
 

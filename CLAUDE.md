@@ -1,6 +1,6 @@
 # Regeln für AirDeck
 
-Gelten für alle, die hier mitarbeiten, und für ihr Claude. An diesem Repo arbeiten Hxze420 und nilszh gemeinsam.
+Gelten für alle, die hier mitarbeiten, und für ihr Claude. Das ist das eigene Repo von nilszh, abgezweigt vom gemeinsamen Repo `Hxze420/AirDeck`. Dort nichts hochladen, wenn es um dieses Projekt geht.
 
 ## Git
 
@@ -8,7 +8,7 @@ Gelten für alle, die hier mitarbeiten, und für ihr Claude. An diesem Repo arbe
 - Direkt auf `main` committen, ohne Pull Request. Erst hochladen, wenn der Nutzer es möchte.
 - Wird der Push abgelehnt: neuen Stand holen, zusammenführen, neu bauen und prüfen. Nie `--force` auf `main`.
 - Nur Dateien committen, die zur Änderung gehören, kein `git add -A`. Fremde lokale Dateien nicht löschen.
-- Das Repo ist öffentlich. Keine Zugangsdaten, persönlichen Daten, privaten Adressen oder Inhalte aus `%APPDATA%\AirDeck` hineinschreiben, auch nicht in Screenshots.
+- Das Repo ist privat, soll aber jederzeit öffentlich werden können. Keine Zugangsdaten, persönlichen Daten, privaten Adressen oder Inhalte aus `%APPDATA%\AirDeck` hineinschreiben, auch nicht in Screenshots.
 
 ## Neue Version veröffentlichen
 
@@ -25,7 +25,8 @@ Die Update-Suche im Programm liest `version.json` und lädt `AirDeck-Setup.exe` 
 - Eine veröffentlichte Nummer nie noch einmal verwenden. Auch eine kleine Korrektur am Programm bekommt eine neue.
 - Name und Ort von `AirDeck-Setup.exe` und `version.json` nicht ändern und beide nicht aus dem Hauptordner löschen. Das Release wird daraus erstellt, und Versionen bis 1.19.1 laden ihre Updates von dort.
 - Änderungen nur an README oder Bildern brauchen keine neue Version.
-- Das Repo hieß früher `Handy-Desk`. Versionen bis 1.19.0 suchen Updates noch unter der alten Adresse, GitHub leitet sie weiter. Unter dem alten Namen deshalb nie ein neues Repo anlegen.
+- Das Programm sucht Updates nur in den Releases von `nilszh/AirDeck`. Solange das Repo privat ist, kommt es dort nicht heran. Die erste eigene Version braucht eine höhere Nummer als 1.19.2, denn `AirDeck-Setup.exe` im Hauptordner stammt noch aus dem gemeinsamen Repo.
+- Vor dem Veröffentlichen muss Hxze420 zustimmen, siehe `LICENSE`.
 
 ## Bauen und testen
 
@@ -43,7 +44,7 @@ Die Update-Suche im Programm liest `version.json` und lädt `AirDeck-Setup.exe` 
 ## README und Webseite
 
 - `README.md` ist Englisch, `README.de.md` Deutsch. Jede Änderung in beiden machen. Neue Funktionen dort ergänzen, wenn sie für Nutzer wichtig sind.
-- Download-Links zeigen auf `https://github.com/Hxze420/AirDeck/releases/latest/download/AirDeck-Setup.exe`.
+- Download-Links zeigen auf `https://github.com/nilszh/AirDeck/releases/latest/download/AirDeck-Setup.exe`.
 - Die Webseite https://airdeck.nilszh.de liegt in einem eigenen Repo, das nur nilszh ändern kann. Jede Änderung, die dort etwas betrifft, deshalb in `WEBSEITE.md` eintragen, im selben Commit und ohne Nachfrage. Das gilt für neue, geänderte oder entfernte Funktionen, Einrichtung, Voraussetzungen, Aussehen, Updates, Sicherheit und jede neue Verbindung ins Internet (Datenschutz). Reine Fehlerbehebungen brauchen keinen Eintrag.
 - Einträge in `WEBSEITE.md` erst löschen, wenn die Änderung auf der Webseite online ist.
 

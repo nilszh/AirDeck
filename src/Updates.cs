@@ -14,7 +14,7 @@ using D = System.Collections.Generic.Dictionary<string, object>;
 static class Updates
 {
     // version.json: { "version": "1.18.0", "sha256": "…", "notes": ["…"], "notes_en": ["…"] }, beides hängt am Release, siehe .github/workflows/release.yml.
-    const string Home = "https://github.com/Hxze420/AirDeck/", List = "https://api.github.com/repos/Hxze420/AirDeck/releases?per_page=100";
+    const string Home = "https://github.com/nilszh/AirDeck/", List = "https://api.github.com/repos/nilszh/AirDeck/releases?per_page=100";
     static string Feed = Home + "releases/latest/download/";
     const string File1 = "AirDeck-Setup.exe", Prefix = "AirDeck-Update-";
     const int MaxBytes = 60 * 1024 * 1024;
