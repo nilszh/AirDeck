@@ -161,8 +161,11 @@ iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;outline:1px 
 .sws{display:flex;gap:6px}
 .sws button{flex:1;height:34px;border-radius:9px;border:2px solid transparent}
 .sws [aria-pressed=true]{border-color:#fff}
-.grids{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.grids button{height:38px;border-radius:9px;background:var(--card);text-align:center;font-weight:600;color:var(--dim)}
+.grids{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grids button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:8px 0 5px;border-radius:9px;background:var(--card);text-align:center;font-weight:600;color:var(--dim)}
+.grids .tiles{display:grid;gap:2px;margin:auto}
+.grids .tiles i{width:5px;height:5px;border-radius:1.5px;background:currentColor}
+.grids [aria-pressed=true] .tiles{color:var(--gold)}
 .grids button:hover{color:var(--text)}
 .grids [aria-pressed=true]{background:#434A54;color:#fff}
 .themes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
@@ -679,7 +682,7 @@ function lookForm(d, { layout: l }) {
   const p = l.profiles.length > 1 && l.profiles.find((x) => x.id === l.profile), is = (a, b) => (a ? k.back.mode === 'grad' && k.back.a === a && k.back.b === b : k.back.mode === 'none');
   return h('div', { c: 'form' },
     h('div', {}, h('h2', {}, T('Aussehen')), h('p', { c: 'dim small' }, T('Gilt für ') + l.name + (p ? ', ' + T('Profil ') + p.name : '') + T('. Für eine einzelne Taste klick sie im Deck an.'))),
-    group(T('Anzahl der Tasten'), h('div', { c: 'grids' }, GRIDS.map(([a, b]) => h('button', { type: 'button', title: a + ' × ' + b, 'aria-label': a * b + T(' Tasten'), 'aria-pressed': String(a === (l.cols || 4) && b === (l.rows || 3)), onclick: () => act((x) => x.grid(id, a, b)) }, a * b)))),
+    group(T('Anzahl der Tasten'), h('div', { c: 'grids' }, GRIDS.map(([a, b]) => h('button', { type: 'button', title: wide ? a + ' × ' + b : b + ' × ' + a, 'aria-label': a * b + T(' Tasten'), 'aria-pressed': String(a === (l.cols || 4) && b === (l.rows || 3)), onclick: () => act((x) => x.grid(id, a, b)) }, h('span', { c: 'tiles', s: `grid-template-columns:repeat(${wide ? a : b},5px)` }, Array.from({ length: a * b }, () => h('i'))), a * b)))),
     group(T('Tasten'), seg([[false, T('Dunkel')], [true, T('Farbig')]], k.full, (v) => { k.full = v; on(true); }, T('Tasten'))),
     group(T('Farbthema'), h('div', { c: 'themes' }, THEMES.map(([n, a, b]) => h('button', { type: 'button', title: n, 'aria-label': n, 'aria-pressed': String(is(a, b)), s: 'background:' + (a ? `linear-gradient(to bottom right,${a},${b})` : '#1D2024'), onclick: () => { Object.assign(k.back, a ? { mode: 'grad', a, b, dir: 'br' } : { mode: 'none' }); on(true); } })))),
     h('details', { open: fine, ontoggle: (e) => { fine = e.target.open; } }, h('summary', {}, T('Feinheiten'), ic('down')), h('div', { c: 'form' },
