@@ -6,7 +6,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 
 ## Offen
 
-### Nächste Version: neues Fenster am PC und neues Logo
+### 1.21.0: neues Fenster am PC und neues Logo
 
 - **Art:** geändert
 - **Was ist anders:** Das PC-Fenster ist neu aufgeteilt: links die Bereiche Deck, Automatik, Geräte und Bilder (die Leiste lässt sich einklappen), in der Mitte die Vorschau, rechts die Einstellungen zu dem, was man anklickt. „Handy koppeln“ steht jetzt links statt oben rechts, die Sprache in den Einstellungen statt als „DE EN“ oben. Programm, Setup und das Symbol auf dem Handy zeigen das Logo von GitHub.
@@ -15,7 +15,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** Click a button on the PC and change it right next to it: name, color, size, and what it does.
 - **Bild:** `bilder/pc.jpg` und `bilder/pc-en.jpg` (neu). Logo: `bilder/logo.svg`
 
-### Nächste Version: Tasten kopieren, einfügen und löschen
+### 1.21.0: Tasten kopieren, einfügen und löschen
 
 - **Art:** neu
 - **Was ist anders:** Ein Rechtsklick auf eine Taste oder ein Widget im PC-Fenster öffnet ein Menü mit Kopieren, Einfügen und Löschen. Strg + C, Strg + V und Entf gehen auch, ebenso zwischen Layouts.
@@ -24,7 +24,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** Copy buttons with Ctrl + C and Ctrl + V, even to another layout. A right-click shows you all the options.
 - **Bild:** keins
 
-### Nächste Version: Deck verkleinern
+### 1.21.0: Deck verkleinern
 
 - **Art:** neu
 - **Was ist anders:** Die Anzahl der Tasten wird am PC mit kleinen Rastern gewählt. Passt beim Verkleinern nicht mehr alles aufs Deck, fragt AirDeck nach: Überzählige löschen, alles leeren oder ein neues Profil in der neuen Größe erstellen.
@@ -33,7 +33,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** Want fewer buttons? AirDeck shows you what no longer fits and never deletes anything without asking.
 - **Bild:** keins
 
-### Nächste Version: Lautstärke für einzelne Geräte und Programme
+### 1.21.0: Lautstärke für einzelne Geräte und Programme
 
 - **Art:** neu
 - **Was ist anders:** Jedes Lautstärke-Widget hat eine eigene Auswahl: Standardgerät, alle Ausgabegeräte, einzelne Geräte oder einzelne Programme, auch mehrere zusammen. Dazu eine eigene Beschriftung.
@@ -42,7 +42,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** One control for game, one for voice, and one just for music: you decide what each volume control changes.
 - **Bild:** keins
 
-### Nächste Version: portable Version
+### 1.21.0: portable Version
 
 - **Art:** neu
 - **Was ist anders:** Neben dem Setup gibt es `AirDeck-Portable.zip`. Entpacken und starten, ohne Installation. Einstellungen und Bilder bleiben im Ordner, Updates gehen dort genauso.
@@ -52,7 +52,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Link:** https://github.com/nilszh/AirDeck/releases/latest/download/AirDeck-Portable.zip
 - **Bild:** keins
 
-### Nächste Version: mehr Spiele
+### 1.21.0: mehr Spiele
 
 - **Art:** geändert
 - **Was ist anders:** AirDeck findet nicht mehr nur Spiele aus Steam und Epic Games, sondern auch von Riot (League of Legends, Valorant, Teamfight Tactics), Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG und Minecraft.
@@ -61,7 +61,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** AirDeck finds your games by itself: Steam, Epic Games, Riot, Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG, and Minecraft.
 - **Bild:** keins
 
-### Nächste Version: Bilder und GIFs verschieben, zoomen und drehen
+### 1.21.0: Bilder und GIFs verschieben, zoomen und drehen
 
 - **Art:** neu
 - **Was ist anders:** Bilder und GIFs lassen sich verschieben, zoomen und drehen, am PC und am Handy, für Hoch- und Querformat getrennt.
@@ -70,7 +70,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** Move, zoom, and rotate pictures and GIFs until the crop fits, in portrait and in landscape.
 - **Bild:** keins
 
-### Nächste Version: Handy und Tablet nur zum Drücken
+### 1.21.0: Handy und Tablet nur zum Drücken
 
 - **Art:** neu
 - **Was ist anders:** Am PC lässt sich unter „Geräte“ das Bearbeiten am Handy und Tablet abschalten. Freie Plätze zeigen dort dann kein „+“ mehr. Ohne Layout-Leiste füllen die Tasten das ganze Display, Wischen nach oben oder unten zeigt die Leiste kurz.
@@ -79,7 +79,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** Just press, change nothing: turn off editing on the phone and let the buttons fill the whole display.
 - **Bild:** keins
 
-### Nächste Version: Größe des PC-Fensters
+### 1.21.0: Größe des PC-Fensters
 
 - **Art:** neu
 - **Was ist anders:** Das PC-Fenster lässt sich in den Einstellungen von 80 bis 200 % kleiner oder größer stellen, auch mit Strg und Plus, Minus oder Mausrad. Das kommt zur Skalierung von Windows dazu.
@@ -88,7 +88,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** Too small or too big? Set the PC window to anything from 80% to 200%.
 - **Bild:** keins
 
-### Nächste Version: Englisch als Standardsprache
+### 1.21.0: Englisch als Standardsprache
 
 - **Art:** geändert
 - **Was ist anders:** Setup und Programm starten bei neuen Installationen immer auf Englisch, nicht mehr in der Sprache von Windows. Vorhandene Installationen behalten ihre Sprache. Umschalten geht im Setup, in den Einstellungen, am Handy und per Rechtsklick auf das Symbol neben der Uhr.
@@ -97,7 +97,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** AirDeck starts in English. You can switch to German in the setup or later in the settings.
 - **Bild:** keins
 
-### Nächste Version: ältere Versionen laden
+### 1.21.0: ältere Versionen laden
 
 - **Art:** neu
 - **Was ist anders:** Unten links im PC-Fenster stehen Version und Update-Suche. Dort lässt sich auch eine ältere Version ab 1.18.0 installieren. Dafür fragt AirDeck bei GitHub zusätzlich die Liste der Versionen ab (api.github.com).
