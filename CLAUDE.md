@@ -45,6 +45,7 @@ Die Update-Suche im Programm liest `version.json` und lädt `AirDeck-Setup.exe` 
 
 - `README.md` ist Englisch, `README.de.md` Deutsch. Jede Änderung in beiden machen. Neue Funktionen dort ergänzen, wenn sie für Nutzer wichtig sind.
 - Download-Links zeigen auf `https://github.com/nilszh/AirDeck/releases/latest/download/AirDeck-Setup.exe`.
+- Die Schilder „release“ und „downloads“ zeichnet `.github/workflows/badges.yml` in den Zweig `badges`, alle 6 Stunden und nach jedem Release. Den Zweig nicht löschen und nicht zusammenführen.
 - Die Webseite https://airdeck.nilszh.de liegt in einem eigenen Repo, das nur nilszh ändern kann. Jede Änderung, die dort etwas betrifft, deshalb in `WEBSEITE.md` eintragen, im selben Commit und ohne Nachfrage. Das gilt für neue, geänderte oder entfernte Funktionen, Einrichtung, Voraussetzungen, Aussehen, Updates, Sicherheit und jede neue Verbindung ins Internet (Datenschutz). Reine Fehlerbehebungen brauchen keinen Eintrag.
 - Einträge in `WEBSEITE.md` erst löschen, wenn die Änderung auf der Webseite online ist.
 
