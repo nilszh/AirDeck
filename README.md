@@ -49,7 +49,7 @@ If you close the window, AirDeck keeps running next to the clock. To quit, right
 - **Discord:** toggle microphone and sound, and stream your screen. This needs your own free Discord app once, and AirDeck guides you through it.
 - **Appearance:** your own colors, pictures, and GIFs, for the whole deck or single buttons. Move, zoom, and rotate them until they fit. Portrait and landscape each have their own arrangement and crop.
 - **Safety prompt:** AirDeck asks before a button ends a game or a stream.
-- **Editing:** click a button in the preview on the PC and change it next to it, or edit right on the phone.
+- **Editing:** click a button in the preview on the PC and change it next to it, or edit right on the phone. Right-click a button to copy, paste, or delete it, or use **Ctrl + C**, **Ctrl + V**, and **Del**. This also works between layouts.
 - **Only for pressing:** turn off editing on phones and tablets under **Devices**. Without the layout bar, the buttons fill the whole display. Swipe up or down to show the bar for a moment.
 - **Size:** make the PC window smaller or larger in the settings, from 80% to 200%, or with **Ctrl** and plus, minus, or the mouse wheel.
 - **Language:** English or German. Switch in the settings (gear at the bottom left), on the phone under **Edit**, or by right-clicking the icon next to the clock. New installations start in English.

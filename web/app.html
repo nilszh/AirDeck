@@ -16,6 +16,8 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;scrollbar-width:thin;scrollbar-color:#59616B transparent}
 [hidden]{display:none!important}
+html{user-select:none;-webkit-user-select:none}
+input,textarea{user-select:text;-webkit-user-select:text}
 html,body{margin:0;height:100%;background:#0F1113;color:#F4F5F6;font:500 16px/1.4 Barlow,system-ui,sans-serif;overscroll-behavior:none}
 button,input{font:inherit;color:inherit}
 button{border:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -988,6 +990,7 @@ function draw() {
       else if (sel.length === 1 && moving < 0 && (it.kind === 'empty' || single(it)) && (!at(sel[0]) || single(at(sel[0]))) && near(sel[0], p)) e.classList.add('near');
     }
     if (it.kind !== 'empty') e.item = it;
+    e.spot = p;
     kids.push(e);
   };
   for (const it of [...l.items].sort((a, b) => a[g.pos] - b[g.pos])) {
@@ -1306,6 +1309,15 @@ if (BARE) {
   addEventListener('pointerdown', () => { pressed = true; }, true);
   for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => setTimeout(() => { pressed = false; if (drawLater) { drawLater = false; draw(); } }, 0));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('sheet').open) deck.clear(); });
+  // Rechtsklick wählt das Element aus, das Menü zeigt das PC-Fenster.
+  addEventListener('contextmenu', (e) => {
+    if (e.target.closest('input,textarea')) return;
+    e.preventDefault();
+    const c = e.target.closest('#grid .cell');
+    if (!c || moving >= 0 || busy || $('sheet').open) return;
+    sel = [c.spot]; draw();
+    parent.deckMenu(e.clientX, e.clientY);
+  });
   for (const e of ['dragover', 'drop']) addEventListener(e, (d) => d.preventDefault()); // fallen gelassene Dateien nicht öffnen
 }
 // Bleibt beim Wechsel zwischen Hoch- und Querformat auf demselben Element.
@@ -1351,6 +1363,19 @@ if (BARE) Object.assign(deck, {
     if (it) { sel = [it[geo().pos]]; draw(); }
   }),
   remove: () => act((l, it) => it && takeOff(l, it)),
+  // Legt eine Kopie auf den gewählten freien Platz, sonst auf den nächsten freien. Verdeckt nie etwas anderes.
+  paste: (what) => act((l, old, slot) => {
+    const g = geo(), s = what[g.span] || '1', undo = JSON.stringify(l.items), taken = l.items.flatMap((x) => cellsOf(x, g));
+    for (const p of [...(slot >= 0 ? [slot] : []), ...Array(count(g)).keys()]) {
+      const c = cover(p, s, g);
+      if (!c || c.some((x) => taken.includes(x))) continue;
+      const it = { ...JSON.parse(JSON.stringify(what)), id: undefined, slot: undefined, wide: undefined, under: [], [g.pos]: p };
+      l.items.push(it);
+      if (fit(l, g, it) && fitAll(l)) return it;
+      l.items = JSON.parse(undo);
+    }
+    say(T('Dafür ist kein Platz frei.'), true); return null;
+  }),
   // Legt etwas auf den gewählten Platz oder ersetzt, was dort liegt. Eine Taste unter einem Widget merkt es sich.
   place: (what) => act((l, old, slot) => {
     const g = geo(), wid = what.kind === 'widget', gif = what.widget === 'gif';

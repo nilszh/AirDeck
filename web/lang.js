@@ -80,6 +80,7 @@ const WORDS = {
   ' wählen': ', choose', ' entfernen': ', remove',
   ' zeigt jetzt ': ' now shows ', ' nach oben': ', move up', 'Nach oben': 'Move up', 'Nach unten': 'Move down',
   ' kopieren': ', copy', 'Kopieren': 'Copy', ' löschen': ', delete', 'Profil „': 'Delete profile “', 'Gelöscht.': 'Deleted.',
+  'Einfügen': 'Paste', 'Eingefügt.': 'Pasted.', 'Dafür ist kein Platz frei.': 'There\'s no free spot for this.', 'Strg + C': 'Ctrl + C', 'Strg + V': 'Ctrl + V', 'Entf': 'Del',
   'Reihenfolge geändert.': 'Order changed.', ' verschieben': ', move', 'Kopiert.': 'Copied.', 'Layout „': 'Delete layout “',
   'Anzahl der Knöpfe': 'Number of buttons', ' Knöpfe.': ' buttons.', ' Knöpfe': ' buttons', 'Aussehen': 'Look',
   'Rot und Schwarz': 'Red and black', 'Lila und Blau': 'Purple and blue', 'Orange und Pink': 'Orange and pink', 'Grün und Schwarz': 'Green and black', 'Blau und Schwarz': 'Blue and black', 'Gilt jetzt für alle Layouts.': 'Now applies to all layouts.',

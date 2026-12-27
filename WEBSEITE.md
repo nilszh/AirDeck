@@ -15,6 +15,15 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** Click a button on the PC and change it right next to it: name, color, size, and what it does.
 - **Bild:** `bilder/pc.jpg` und `bilder/pc-en.jpg` (neu). Logo: `bilder/logo.svg`
 
+### Nächste Version: Tasten kopieren, einfügen und löschen
+
+- **Art:** neu
+- **Was ist anders:** Ein Rechtsklick auf eine Taste oder ein Widget im PC-Fenster öffnet ein Menü mit Kopieren, Einfügen und Löschen. Strg + C, Strg + V und Entf gehen auch, ebenso zwischen Layouts.
+- **Stelle auf der Webseite:** Funktionen
+- **Text Deutsch:** Kopiere Tasten mit Strg + C und Strg + V, auch in ein anderes Layout. Ein Rechtsklick zeigt dir alles auf einen Blick.
+- **Text Englisch:** Copy buttons with Ctrl + C and Ctrl + V, even to another layout. A right-click shows you all the options.
+- **Bild:** keins
+
 ### Nächste Version: Lautstärke für einzelne Geräte und Programme
 
 - **Art:** neu

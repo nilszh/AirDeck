@@ -49,7 +49,7 @@ Schließt du das Fenster, läuft AirDeck neben der Uhr weiter. Beenden kannst du
 - **Discord:** Mikro und Sound umschalten und den Bildschirm streamen. Einmalig brauchst du dafür eine eigene kostenlose Discord-App, AirDeck führt dich durch.
 - **Aussehen:** eigene Farben, Bilder und GIFs, für das ganze Deck oder einzelne Tasten. Verschieb, zoom und dreh sie, bis sie passen. Hoch- und Querformat haben ihre eigene Anordnung und ihren eigenen Ausschnitt.
 - **Sicherheitsfrage:** AirDeck fragt nach, bevor eine Taste ein Spiel oder einen Stream beendet.
-- **Bearbeiten:** am PC eine Taste in der Vorschau anklicken und daneben ändern oder direkt am Handy.
+- **Bearbeiten:** am PC eine Taste in der Vorschau anklicken und daneben ändern oder direkt am Handy. Mit einem Rechtsklick kopierst, löschst oder fügst du Tasten ein, oder mit **Strg + C**, **Strg + V** und **Entf**. Das geht auch zwischen Layouts.
 - **Nur zum Drücken:** unter **Geräte** das Bearbeiten am Handy und Tablet abschalten. Ohne Layout-Leiste füllen die Tasten das ganze Display. Wischen nach oben oder unten zeigt die Leiste kurz.
 - **Größe:** das PC-Fenster in den Einstellungen kleiner oder größer stellen, von 80 bis 200 %, oder mit **Strg** und Plus, Minus oder Mausrad.
 - **Sprache:** Deutsch oder Englisch. Umschalten in den Einstellungen (Zahnrad unten links), am Handy unter **Bearbeiten** oder per Rechtsklick auf das Symbol neben der Uhr. Neue Installationen starten auf Englisch.
