@@ -6,7 +6,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 
 ## Offen
 
-### Nächste Version: Bilder und GIFs anpassen
+### 1.25.0: Bilder und GIFs anpassen
 
 - **Art:** neu
 - **Was ist anders:** Helligkeit, Kontrast, Sättigung und Farbtemperatur von Bildern und GIFs sind einstellbar, bei GIFs auch die Geschwindigkeit.
