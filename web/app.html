@@ -96,6 +96,29 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .gifs img{width:100%;height:100%;object-fit:cover}
 .gifs .btn{flex:none;min-height:44px}
 .row{display:flex;justify-content:space-between;align-items:baseline;width:100%;font-weight:700;font-size:16px;line-height:21px;font-variant-numeric:tabular-nums}
+.battery .row{gap:10px;align-items:center}
+.battery .row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.battery b{display:inline-flex;align-items:center;gap:3px;flex:none;white-space:nowrap}
+.battery b.low{color:#FF7B72}
+.battery b svg{width:15px;height:15px}
+.battery .row>svg{width:21px;height:21px;flex:none;opacity:.8}
+.battery.icons{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));align-content:center;gap:4px 8px;padding:4px 16px}
+.battery.icons .row,.battery.tall .row{justify-content:flex-start;gap:6px}
+.battery.tall{gap:10px}
+.battery.tall .row{flex-direction:row;width:auto;align-self:center;min-width:72px}
+.many .battery.tall,.low .battery.tall{gap:5px}
+.low .battery.icons,.many .battery.icons{gap:3px 8px}
+.battery.one,.battery.small{align-items:center;padding:6px}
+.battery.one .row{flex-direction:column;gap:3px}
+.battery.one .row>svg{width:30px;height:30px}
+.battery.one b{font-size:21px;line-height:25px}
+.battery.one .row span{max-width:100%;font-size:13px;line-height:16px}
+.battery.small .row{justify-content:flex-start;gap:6px;width:auto;min-width:60px}
+.low .battery .row>svg,.many .battery .row>svg{width:17px;height:17px}
+.many .battery .row{gap:4px}
+.many .battery.tall .row{min-width:60px}
+.many .battery.icons{grid-template-columns:repeat(auto-fit,minmax(58px,1fr));padding:4px 8px}
+.many .battery b{gap:1px}.many .battery b svg{width:12px;height:12px}
 .tall .row{flex-direction:column;align-items:center}
 .row span{font-size:14px;font-weight:500;color:#C3C8CE}
 #msg{min-height:22px;font-size:14px;line-height:22px;color:#C3C8CE}
@@ -399,6 +422,7 @@ const ICONS = {
   star: 'M12 3l2.700 5.700l6.300.8l-4.600 4.300l1.200 6.200l-5.600-3.100l-5.600 3.100l1.200-6.200L3 9.500l6.300-.8z', heart: 'M12 20C4 14 3 11 3 8.500a4.500 4.500 0 0 1 9-1a4.500 4.500 0 0 1 9 1c0 2.500-1 5.500-9 11.500z', home: 'M4 11l8-7l8 7v9h-5v-6H9v6H4z',
   trophy: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4.500M17 6h3c0 3-1 4-3 4.500M12 14v6M8 20h8', crown: 'M3 7l5 5l4-7l4 7l5-5l-2 12H5z', sword: 'M20 4h-4L7 13l4 4l9-9zM5 14l5 5M4 20l3.500-3.500',
   speaker: 'M6 3h12v18H6zM12 11a3.500 3.500 0 1 0 0 7a3.500 3.500 0 0 0 0-7M12 6.500v.1', desk: 'M9 3h6v8a3 3 0 0 1-6 0zM12 14v6M7 20h10M9 7h6',
+  mouse: 'M12 3a6 6 0 0 0-6 6v6a6 6 0 0 0 12 0V9a6 6 0 0 0-6-6zM12 7v3', keys: 'M3 6h18v12H3zM7 10v.1M11 10v.1M15 10v.1M7 14h10', phone: 'M7 2h10v20H7zM11 19h2', battery: 'M3 8h15v8H3zM21 11v2M6 11v2M9 11v2',
   edit: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
   prev: 'M19 5L9 12l10 7zM5 5v14', next: 'M5 5l10 7l-10 7zM19 5v14', pause: 'M8 5v14M16 5v14', start: 'M7 5l12 7l-12 7z', vol: 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6'
 };
@@ -426,7 +450,7 @@ const PICKS = ['dcchannel', 'dcserver', 'audioout', 'audioin']; // öffnen eine 
 // Diese Befehle zeigen ihren Stand: grün = an, rot und durchgestrichen = aus, grau = unbekannt.
 const SWITCH = { 1: ['#1E8A4C', T('an')], 0: ['#C9343A', T('aus')], [-1]: ['#59616B', T('nicht verbunden')] };
 const isSwitch = (a) => a.type === 'cmd' && ['mic', 'volmute', 'dcmic', 'dcsound', 'dcstream'].includes(a.id);
-const WIDGETS = { clock: T('Uhrzeit'), music: T('Musik'), perf: T("PC-Leistung"), volume: T("Lautstärke"), gif: "GIF" };
+const WIDGETS = { clock: T('Uhrzeit'), music: T('Musik'), perf: T("PC-Leistung"), volume: T("Lautstärke"), battery: T('Akkus'), gif: "GIF" };
 
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const params = new URLSearchParams(location.hash.slice(1));
@@ -770,6 +794,9 @@ function widget(it) {
     box.append(...(tall ? [el('div', { className: 'ctl' }, plus), v, cap, el('div', { className: 'ctl' }, minus)] : [own ? el('div', { className: 'vh' }, v, cap) : v, el('div', { className: 'ctl' }, minus, plus)]));
     if (tall) box.style.justifyContent = 'space-between';
     live.push((s) => { const n = volOf(s, it); v.textContent = n < 0 ? '–' : n + (tall ? '' : ' %'); });
+  } else if (it.widget === 'battery') {
+    let was = '';
+    live.push((s) => { const now = JSON.stringify(s.bat || ''); if (now !== was) { was = now; paintBats(box, it, s.bat || { state: 'wait', devices: [] }, it[geo().span] || 'h'); } });
   } else {
     const rows = ['CPU', T('Grafik'), 'RAM'].map((n) => { const b = el('b', {}); return [el('div', { className: 'row' }, el('span', {}, n), b), b]; });
     box.append(...rows.map((r) => r[0]));
@@ -780,6 +807,26 @@ function widget(it) {
   }
   return box;
 }
+
+// Akkus: bis drei Geräte mit Namen, sonst nur Symbol und Prozent. Auf einem einzelnen Platz groß ein Gerät oder klein bis zu drei. bats = [{ id, name, kind }], leer sind alle verbundenen.
+const BAT_ICON = { headset: 'head', earbuds: 'head', headphones: 'head', mouse: 'mouse', keyboard: 'keys', gamepad: 'game', controller: 'game', phone: 'phone' };
+const batList = (it, l) => (it.bats && it.bats.length ? it.bats.map((x) => l.find((y) => y.id === x.id) || { ...x, on: false }) : l.filter((x) => x.on));
+function paintBats(box, it, bat, span) {
+  const l = batList(it, bat.devices), tall = span === 'v', small = span === '1', few = span === 'h' && l.length <= 3, one = small && l.length === 1;
+  box.classList.toggle('icons', span === 'h' && !few);
+  box.classList.toggle('one', one);
+  box.classList.toggle('small', small && !one);
+  if (bat.state !== 'ok' && !bat.devices.length || !l.length) return box.replaceChildren(el('span', { className: 'sml' }, bat.state === 'none' ? T('BatteryHub fehlt') : bat.state === 'wait' ? T('Liest die Akkus …') : bat.state === 'error' ? T('BatteryHub antwortet nicht') : T('Kein Gerät gefunden.')));
+  box.replaceChildren(...l.slice(0, tall ? 5 : few || small ? 3 : 6).map((x) => {
+    const text = x.on && x.percent >= 0 ? x.percent + ' %' : '–', b = el('b', { className: x.on && x.percent >= 0 && x.percent <= 20 && !x.charging ? 'low' : '' }, ...(x.on && x.charging ? [icon('bolt')] : []), text);
+    const r = el('div', { className: 'row', title: x.name + ': ' + text }, few ? el('span', {}, x.name) : icon(BAT_ICON[x.kind] || 'battery'), b, ...(one ? [el('span', {}, x.name)] : []));
+    r.setAttribute('role', 'img'); r.setAttribute('aria-label', x.name + ': ' + text + (x.on && x.charging ? ', ' + T('lädt') : ''));
+    return r;
+  }));
+}
+// Liste für die Auswahl: [Gerät, Name, gewählt, fehlt gerade]. Gewähltes bleibt stehen, auch wenn es gerade nicht da ist.
+const batRows = (bats, l) => { bats = bats || []; return [[null, T('Alle verbundenen'), !bats.length, false], ...l.map((x) => [x, x.name, bats.some((y) => y.id === x.id), !x.on]), ...bats.filter((x) => !l.some((y) => y.id === x.id)).map((x) => [x, x.name, true, true])]; };
+const batPick = (bats, x) => (!x ? [] : (bats || []).some((y) => y.id === x.id) ? bats.filter((y) => y.id !== x.id) : [...(bats || []), { id: x.id, name: x.name, kind: x.kind }].slice(-12));
 
 // Was ein Lautstärke-Widget regelt: vol = [{ id, name }], leer ist das Standardgerät.
 const volOf = (s, it) => { if (!it.vol || !it.vol.length) return s.volume; const n = s.sw && s.sw['vol:' + it.id]; return n === undefined ? -1 : n; };
@@ -1330,7 +1377,10 @@ function tap(slot) {
 }
 async function setWidget(type) {
   const l = current(), g = geo(), it = at(sel[0]), spot = sel[0];
-  if (sel.length === 1) it.widget = type;
+  if (sel.length === 1) {
+    it.widget = type;
+    if (type !== 'battery' && sizeOf(it) === '1' && !sizeGif(l, it, 'h')) { draw(); return say(T("Dafür ist nicht genug Platz."), true); }
+  }
   else {
     const undo = JSON.stringify(l.items), under = sel.map((s) => at(s) || null);
     l.items = l.items.filter((x) => !under.includes(x));
@@ -1481,7 +1531,7 @@ function act(f) {
 }
 const full = () => { say(T('Dafür ist nicht genug Platz. Entferne zuerst ein Widget.'), true); return null; };
 if (BARE) Object.assign(deck, {
-  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, isRoom, roomName, roomOf, SOUNDS, isSound, soundName, soundOf, WIDGETS, TYPE_ICON, tile, cropper, isSwitch, sizeOf, name: stockName, volName, volPick, volRows },
+  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, isRoom, roomName, roomOf, SOUNDS, isSound, soundName, soundOf, WIDGETS, TYPE_ICON, tile, cropper, isSwitch, sizeOf, name: stockName, volName, volPick, volRows, batPick, batRows, BAT_ICON },
   now() {
     const l = current(), it = l && sel.length ? at(sel[0]) : null;
     return l ? { layout: l, item: it || null, span: it ? it[geo().span] || '1' : '', moving: moving >= 0, state } : null;
@@ -1531,7 +1581,7 @@ if (BARE) Object.assign(deck, {
     const it = { ...(old ? { slot: old.slot, wide: old.wide, span: old.span, wspan: old.wspan, ...(old.bg && !gif && { bg: old.bg }) } : { [g.pos]: slot, span: '1', wspan: '1' }), ...what, under };
     l.items = l.items.filter((x) => x !== old); l.items.push(it);
     if (!fit(l, g, it) || !fitAll(l)) return full();
-    return wid && !gif && sizeOf(it) !== 'h' ? sizeGif(l, it, 'h') || full() : it;
+    return wid && !gif && what.widget !== 'battery' && sizeOf(it) !== 'h' ? sizeGif(l, it, 'h') || full() : it;
   }),
   // s gilt für das gezeigte Format: 1, h = 2 breit, v = 2 hoch, q = 2 x 2
   size: (s) => act((l, it) => {
@@ -1675,6 +1725,18 @@ async function openVol(it) {
     el('label', {}, T('Beschriftung'), name), list, el('div', { className: 'bar' }, el('button', { type: 'button', className: 'btn pri', onclick: () => { it.vol = vol; it.label = name.value.trim(); d.close(); save(); } }, T('Speichern'))));
   openBox(d);
 }
+// Auswahl am Handy, welche Akkus ein Widget zeigt
+async function openBats(it) {
+  let c;
+  try { c = await api('battery'); } catch (e) { return fail(e); }
+  const d = $('sheet'), list = el('div', { className: 'list' });
+  let bats = it.bats || [];
+  const fill = () => list.replaceChildren(...batRows(bats, c.devices).map(([x, n, on, gone]) => el('button', { type: 'button', ariaPressed: String(on), onclick: () => { bats = batPick(bats, x); fill(); } }, el('span', {}, n), on || gone ? el('span', {}, gone ? T('Gerade nicht da') : T('Gewählt')) : null)), ...(c.state === 'none' ? [el('p', {}, T('Die Akkustände liest das kostenlose Programm BatteryHub. Installiere es am PC.'))] : []));
+  fill();
+  d.replaceChildren(el('header', {}, el('h1', { id: 'sheetTitle' }, T('Welche Akkus?')), el('button', { type: 'button', className: 'btn', style: 'flex:none', onclick: () => d.close() }, T('Abbrechen'))),
+    list, el('div', { className: 'bar' }, el('button', { type: 'button', className: 'btn pri', onclick: () => { it.bats = bats; d.close(); save(); } }, T('Speichern'))));
+  openBox(d);
+}
 async function openGifs() {
   const d = $("sheet"), it = at(sel[0]), err = el("p", { role: "status" }), box = el("div", { className: "gifs" });
   const choose = (id) => { if (it.media !== id) delete it.crop; it.media = id; d.close(); save(); };
@@ -1738,7 +1800,7 @@ function drawFoot() {
     return f.replaceChildren(...n);
   }
   const third = (x) => { x.style.flexBasis = '30%'; return x; };
-  if (sel.length === 2 || wid) return f.replaceChildren(...(wid && it.widget === 'volume' ? [third(b(T('Was regeln?'), () => openVol(it), true))] : []), ...(wid && it.widget === 'clock' ? [b(it.secs ? T('− Sekunden') : T('+ Sekunden'), () => { it.secs = !it.secs; save(); })] : []), ...Object.entries(WIDGETS).map(([k, n]) => { const x = b(n, () => setWidget(k), true); x.style.flexBasis = "30%"; return x; }), ...(wid ? [b(T("Hintergrund"), () => openBack(it)), b(T("Verschieben"), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(it.under && it.under.some(Boolean) ? T('Tasten zurückholen') : T('Entfernen'), removeSel)].map(third) : []));
+  if (sel.length === 2 || wid) return f.replaceChildren(...(wid && it.widget === 'volume' ? [third(b(T('Was regeln?'), () => openVol(it), true))] : []), ...(wid && it.widget === 'battery' ? [third(b(T('Geräte'), () => openBats(it), true)), third(area(it) === 1 ? b(T("Größe ") + "1×2", () => resizeGif("h")) : b(T("Größe ") + "1×1", () => resizeGif("1")))] : []), ...(wid && it.widget === 'clock' ? [b(it.secs ? T('− Sekunden') : T('+ Sekunden'), () => { it.secs = !it.secs; save(); })] : []), ...Object.entries(WIDGETS).map(([k, n]) => { const x = b(n, () => setWidget(k), true); x.style.flexBasis = "30%"; return x; }), ...(wid ? [b(T("Hintergrund"), () => openBack(it)), b(T("Verschieben"), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(it.under && it.under.some(Boolean) ? T('Tasten zurückholen') : T('Entfernen'), removeSel)].map(third) : []));
   if (it) {
     const n = [b(T('Ändern'), () => openSheet(it), true), b(T('Hintergrund'), () => openBack(it)), ...sizeBtns(), b(T('Verschieben'), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(T('GIF statt Taste'), () => addGif(sel[0])), b(T('Löschen'), removeSel)];
     n.forEach((x) => { x.style.flexBasis = "30%"; });

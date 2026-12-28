@@ -390,7 +390,7 @@ static class Program
             else if (path == "/api/admin/open")
             {
                 string what = J.S(b, "what");
-                Process.Start(what == "github" ? "https://github.com/nilszh/AirDeck" : what == "web" ? "https://airdeck.nilszh.de" + (Lang.En ? "" : "/de") : "https://discord.gg/7M2S966R8e");
+                Process.Start(what == "battery" ? "https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/releases/latest" : what == "github" ? "https://github.com/nilszh/AirDeck" : what == "web" ? "https://airdeck.nilszh.de" + (Lang.En ? "" : "/de") : "https://discord.gg/7M2S966R8e");
             }
             else if (path == "/api/admin/discord") Discord.Setup(b);
             else if (path == "/api/admin/name") Config.SetPcName(J.S(b, "name"));
@@ -461,6 +461,7 @@ static class Program
             }
             if (path.StartsWith("/api/profile/icon/")) return Pictures.Get(path.Substring(18));
             if (path == "/api/audio") return Sound.Choices();
+            if (path == "/api/battery") return Batteries.Now(true);
             if (path == "/api/audio/out") return Sound.Defaults(0);
             if (path == "/api/audio/in") return Sound.Defaults(1);
             if (path == "/api/share") return Discord.Choices();
@@ -480,7 +481,7 @@ static class Program
                 return J.New("v", WebVersion(), "pc", Config.PcName(), "rev", Config.Rev(), "layout", own == "" ? n.Layout : own, "why", own == "" ? n.Why : Lang.T("am PC für dieses Gerät eingestellt"), "own", own, "auto", Config.Auto, "bar", Config.Bar, "edit", Config.Edit, "running", Config.Running(n), "cpu", n.Cpu, "ram", n.Ram,
                     "gpu", n.Gpu, "gpuTemp", n.GpuTemp, "volume", sw["volume"], "title", n.Title, "artist", n.Artist, "playing", n.Playing,
                     // 1 = an, 0 = aus, -1 = unbekannt
-                    "game", n.GamePid != 0 ? n.GameName : "", "sw", sw);
+                    "game", n.GamePid != 0 ? n.GameName : "", "sw", sw, "bat", Config.HasWidget("battery") ? Batteries.Now(false) : null);
             }
             return null;
         }

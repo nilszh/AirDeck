@@ -708,7 +708,7 @@ const NONE = () => ({ mode: 'none', a: '#d11a2a', b: '#000000', dir: 'br', media
 const THEMES = [[T('Standard')], [T('Rot und Schwarz'), '#d11a2a', '#000000'], [T('Lila und Blau'), '#7b2ff7', '#0b3d91'], [T('Orange und Pink'), '#ff8a00', '#c2185b'], [T('Grün und Schwarz'), '#12a150', '#000000'], [T('Blau und Schwarz'), '#1668dc', '#000000']];
 const PLAIN = [['none', T('Standard')], ['solid', T('Eine Farbe')], ['grad', T('Farbverlauf')]];
 const GRIDS = [[3, 2], [4, 2], [4, 3], [5, 3], [6, 3], [6, 4], [8, 4]];
-const WICON = { clock: 'clock', music: 'music', perf: 'chart', volume: 'vol', gif: 'image' };
+const WICON = { clock: 'clock', music: 'music', perf: 'chart', volume: 'vol', battery: 'battery', gif: 'image' };
 let inspSig = '';
 function drawInsp(force) {
   const d = dk(), n = d && d.now();
@@ -787,6 +787,16 @@ function volForm(k, i, set) {
   api('audio').then((c) => { if (JSON.stringify(c) !== JSON.stringify(sound)) { sound = c; fill(); } }, () => {});
   return [group(T('Was regeln?'), box, h('p', { c: 'dim small' }, T('Du kannst mehrere wählen. Programme stehen hier, sobald sie Ton haben.'))), group(T('Beschriftung'), label)];
 }
+// Welche Akkus ein Widget zeigt. Die Stände liest BatteryHub, ein eigenes Programm.
+let akku = { state: 'wait', devices: [] };
+function batForm(k, i, set) {
+  const box = h('div', { c: 'vols' });
+  const fill = () => box.replaceChildren(...(akku.state === 'none' ? [h('p', { c: 'note' }, T('Die Akkustände liest das kostenlose Programm BatteryHub. Es ist nicht installiert.')), btn(T('BatteryHub holen'), 'load', () => api('admin/open', { what: 'battery' }).catch((e) => say(e.message)), 'pri')]
+    : k.batRows(i.bats, akku.devices).map(([x, n, on, gone]) => h('button', { type: 'button', title: n, 'aria-pressed': String(on), onclick: () => set({ bats: k.batPick(i.bats, x) }) }, ic(x ? k.BAT_ICON[x.kind] || 'battery' : 'battery'), h('span', { c: 'grow cut' }, n), h('span', { c: 'dim small' }, gone ? T('Gerade nicht da') : x && x.percent >= 0 ? x.percent + ' %' : '')))));
+  const get = (again) => api('battery').then((c) => { if (JSON.stringify(c) !== JSON.stringify(akku)) { akku = c; fill(); } if (c.state === 'wait' && again) setTimeout(() => { if (box.isConnected) get(again - 1); }, 700); }, () => {});
+  fill(); get(20);
+  return group(T('Welche Akkus?'), box);
+}
 // Taste oder Widget ausgewählt
 function itemForm(d, { item: i, span, layout: l }) {
   const k = d.kit, key = i.kind === 'key', b = { ...NONE(), ...i.bg }, pic = { crop: i.crop }, title = key ? k.name(i) : k.WIDGETS[i.widget], set = (x) => act((y) => y.set(x));
@@ -799,8 +809,9 @@ function itemForm(d, { item: i, span, layout: l }) {
     key && group(T('Symbol'), h('div', { c: 'act' }, h('span', { c: 'grow cut' }, !i.own ? T('Normal') : k.ICONS[i.own] ? T('Eingebautes Symbol') : T('Eigenes Bild')), btn(T('Ändern'), '', () => openSign(i)))),
     i.widget === 'gif' && group(T('Bild'), chooser(i.media, (id) => set({ media: id, ...(id !== i.media && { crop: undefined }) })), seg([['fill', T('Füllen')], ['all', T('Ganz zeigen')]], i.show === 'all' ? 'all' : 'fill', (v) => set({ show: v }), T('Darstellung')), i.media && i.show !== 'all' && k.cropper(pic, i.media, i, false, (save) => { const x = { crop: pic.crop }; if (save) set(x); else peek((y) => y.peek(x)); })),
     i.widget === 'volume' && volForm(k, i, set),
+    i.widget === 'battery' && batForm(k, i, set),
     i.widget === 'clock' && h('div', { c: 'row' }, h('span', { c: 'grow' }, T('Sekunden anzeigen')), sw(i.secs, (v) => set({ secs: v }), T('Sekunden anzeigen'))),
-    group(T('Größe'), seg([['1', '1×1'], ['h', T('2 breit')], ['v', T('2 hoch')], ['q', '2×2']].filter(([x]) => key || i.widget === 'gif' || x === 'h' || x === 'v'), span, (v) => act((x) => x.size(v)), T('Größe'))),
+    group(T('Größe'), seg([['1', '1×1'], ['h', T('2 breit')], ['v', T('2 hoch')], ['q', '2×2']].filter(([x]) => key || i.widget === 'gif' || i.widget === 'battery' && x === '1' || x === 'h' || x === 'v'), span, (v) => act((x) => x.size(v)), T('Größe'))),
     key && group(T('Farbe'), k.isSwitch(i.action) ? h('p', { c: 'note' }, T('Zeigt grün für an und rot für aus.')) : h('div', { c: 'sws' }, Object.entries(k.COLORS).map(([n, c]) => h('button', { type: 'button', title: T(n), 'aria-label': T(n), 'aria-pressed': String(c === i.color), s: 'background:' + c, onclick: () => set({ color: c }) })))),
     i.widget !== 'gif' && ground('item', T('Hintergrund'), b, [['none', T('Wie alle Tasten')], ['solid', T('Eine Farbe')], ['grad', T('Farbverlauf')], ['media', T('Bild oder GIF')]], (save) => { const x = { bg: b.mode === 'none' ? undefined : { ...b } }; if (save) set(x); else peek((y) => y.peek(x)); }, i),
     under.length > 0 && h('p', { c: 'note' }, T('Verdeckt: ') + under.map((x) => k.name(x)).join(', ') + T('. Kommt zurück, sobald du das hier verkleinerst oder vom Deck nimmst.')),

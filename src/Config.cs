@@ -35,7 +35,7 @@ static class Config
     static D data;
     static readonly string[] Folders = { "desktop", "docs", "downloads", "pictures", "videos" };
     static readonly string[] Cmds = { "lock", "mic", "prev", "play", "next", "volup", "voldown", "volmute", "lastgame", "closegame", "dcmic", "dcsound", "dcstream", "dcchannel", "dcserver", "dcleave", "audioout", "audioin" };
-    static readonly string[] Widgets = { "clock", "music", "perf", "volume", "gif" };
+    static readonly string[] Widgets = { "clock", "music", "perf", "volume", "battery", "gif" };
 
     public static string Json(object o) { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(o); }
     public static D Parse(string s) { try { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(s) as D; } catch { return null; } }
@@ -319,6 +319,24 @@ static class Config
         if (label != "") to["label"] = label;
     }
 
+    // Welche Akkus ein Widget zeigt, siehe Batteries. Ohne Angabe alle verbundenen.
+    static void Bats(D to, D from)
+    {
+        var l = new List<object>();
+        foreach (var o in J.A(from, "bats"))
+        {
+            string id = J.S(o as D, "id");
+            if (l.Count < 12 && id != "" && id.Length <= 160) l.Add(J.New("id", id, "name", Cut(J.S(o as D, "name"), 60), "kind", Cut(J.S(o as D, "kind"), 20)));
+        }
+        if (l.Count > 0) to["bats"] = l.ToArray();
+    }
+
+    public static bool HasWidget(string kind)
+    {
+        lock (gate) foreach (D l in J.A(data, "layouts")) foreach (D it in J.A(l, "items")) if (J.S(it, "widget") == kind) return true;
+        return false;
+    }
+
     // Alle Lautstärke-Widgets mit eigener Auswahl: Kennung des Widgets und seine Ziele.
     public static Dictionary<string, string[]> Volumes()
     {
@@ -383,7 +401,7 @@ static class Config
         return c;
     }
 
-    static string Span(string s, bool widget, bool gif) { return !widget ? (s == "h" || s == "v" || s == "q" ? s : "1") : s == "v" || (s == "q" || s == "1") && gif ? s : "h"; }
+    static string Span(string s, bool widget, bool gif, bool bat) { return !widget ? (s == "h" || s == "v" || s == "q" ? s : "1") : s == "v" || s == "q" && gif || s == "1" && (gif || bat) ? s : "h"; }
 
     // Belegt die Felder eines Elements: 1, h = 2 breit, v = 2 hoch, q = 2 x 2.
     static bool Take(HashSet<int> used, int p, string span, int cols, int rows)
@@ -500,8 +518,8 @@ static class Config
                     int slot = J.I(it, "slot");
                     string span = J.S(it, "span");
                     bool widget = J.S(it, "kind") == "widget";
-                    bool gif = widget && J.S(it, "widget") == "gif";
-                    span = Span(span, widget, gif);
+                    bool gif = widget && J.S(it, "widget") == "gif", bat = widget && J.S(it, "widget") == "battery";
+                    span = Span(span, widget, gif, bat);
                     if (!Take(used, slot, span, rows, cols)) throw new Bad(Lang.T("Zwei Tasten liegen auf demselben Platz."));
                     D c;
                     // Tasten, die ein größeres Element verdeckt
@@ -520,13 +538,14 @@ static class Config
                         else OwnBack(c, it);
                         if (J.S(it, "widget") == "clock" && J.S(it, "secs") == "True") c["secs"] = true;
                         if (J.S(it, "widget") == "volume") Vol(c, it);
+                        if (J.S(it, "widget") == "battery") Bats(c, it);
                     }
                     else { c = CleanKey(it, had); if (span != "1") c["under"] = under.ToArray(); }
                     c["slot"] = slot; c["span"] = span;
                     if (it.ContainsKey("wide")) // eigener Platz im Querformat
                     {
                         int w = J.I(it, "wide");
-                        string ws = Span(J.S(it, "wspan"), widget, gif);
+                        string ws = Span(J.S(it, "wspan"), widget, gif, bat);
                         if (!Take(wideUsed, w, ws, cols, rows)) throw new Bad(Lang.T("Zwei Tasten liegen im Querformat auf demselben Platz."));
                         c["wide"] = w; c["wspan"] = ws;
                     }
