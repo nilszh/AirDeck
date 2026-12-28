@@ -4,7 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.Text.RegularExpressions;
 
-// Icons der Profile, liegen im Ordner "profile" neben den Einstellungen.
+// Bilder der Profile und eigene Symbole von Tasten, liegen im Ordner "profile" neben den Einstellungen.
 static class Pictures
 {
     static readonly string dir = Path.Combine(Config.Dir, "profile");
@@ -31,14 +31,16 @@ static class Pictures
 
     public static Blob Get(string id) { return name.IsMatch(id) && File.Exists(At(id)) ? new Blob { Data = File.ReadAllBytes(At(id)), Type = "image/png" } : null; }
 
-    // Räumt Icons weg, die kein Profil mehr benutzt.
-    public static void Keep(HashSet<string> used)
+    public static bool Has(string id) { return name.IsMatch(id) && File.Exists(At(id)); }
+
+    // Räumt Bilder weg, die nichts mehr benutzt. Neue bleiben einen Tag: Sie sind vielleicht noch nicht gespeichert oder gerade kopiert.
+    public static void Keep(HashSet<string> used, bool all = false)
     {
         if (!Directory.Exists(dir)) return;
         foreach (var f in Directory.GetFiles(dir, "*.png"))
         {
             string id = Path.GetFileNameWithoutExtension(f);
-            if (name.IsMatch(id) && !used.Contains(id)) try { File.Delete(f); } catch { }
+            if (name.IsMatch(id) && !used.Contains(id) && (all || File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-1))) try { File.Delete(f); } catch { }
         }
     }
 }

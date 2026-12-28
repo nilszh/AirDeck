@@ -6,6 +6,15 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 
 ## Offen
 
+### Nächste Version: eigene Symbole für Tasten
+
+- **Art:** neu
+- **Was ist anders:** Am PC lässt sich das Symbol jeder Taste ändern: ein eigenes Bild oder eins der eingebauten Symbole.
+- **Stelle auf der Webseite:** Funktionen
+- **Text Deutsch:** Gib deinen Spielen und Programmen eigene Symbole, mit einem Bild von dir oder einem aus AirDeck.
+- **Text Englisch:** Give your games and programs their own icons, with your own picture or one from AirDeck.
+- **Bild:** keins
+
 ### 1.22.0: Sprachkanal in Discord wechseln
 
 - **Art:** neu

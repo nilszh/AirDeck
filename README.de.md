@@ -48,6 +48,7 @@ Schließt du das Fenster, läuft AirDeck neben der Uhr weiter. Beenden kannst du
 - **Widgets:** Uhrzeit, Musik, PC-Leistung, Lautstärke und GIFs. Jeder Lautstärkeregler kann etwas anderes regeln: das Standardgerät, alle Ausgabegeräte, einzelne wie Game und Voice eines Headsets oder nur bestimmte Programme. Werte zur Grafikkarte gibt es nur bei NVIDIA.
 - **Discord:** Mikro und Sound umschalten, den Bildschirm streamen, Sprachkanal oder Server wechseln, mit einer Taste direkt in einen festen Kanal gehen und die Verbindung trennen. Einmalig brauchst du dafür eine eigene kostenlose Discord-App, AirDeck führt dich durch.
 - **Aussehen:** eigene Farben, Bilder und GIFs, für das ganze Deck oder einzelne Tasten. Verschieb, zoom und dreh sie, bis sie passen. Hoch- und Querformat haben ihre eigene Anordnung und ihren eigenen Ausschnitt.
+- **Symbole:** gib jeder Taste, zum Beispiel einem Spiel, ein eigenes Bild oder eins der eingebauten Symbole.
 - **Sicherheitsfrage:** AirDeck fragt nach, bevor eine Taste ein Spiel oder einen Stream beendet.
 - **Bearbeiten:** am PC eine Taste in der Vorschau anklicken und daneben ändern oder direkt am Handy. Mit einem Rechtsklick kopierst, löschst oder fügst du Tasten ein, oder mit **Strg + C**, **Strg + V** und **Entf**. Das geht auch zwischen Layouts.
 - **Nur zum Drücken:** unter **Geräte** das Bearbeiten am Handy und Tablet abschalten. Ohne Layout-Leiste füllen die Tasten das ganze Display. Ein langer Wisch nach oben oder unten zeigt die Leiste kurz.

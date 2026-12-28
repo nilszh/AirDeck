@@ -278,6 +278,7 @@ static class Config
     {
         var used = new HashSet<string>();
         foreach (D l in J.A(data, "layouts")) foreach (D p in J.A(l, "profiles")) used.Add(J.S(p, "icon"));
+        foreach (var it in AllItems()) { used.Add(J.S(it, "own")); foreach (var u in J.A(it, "under")) used.Add(J.S(u as D, "own")); }
         Pictures.Keep(used);
     }
 
@@ -362,6 +363,9 @@ static class Config
         if (!System.Text.RegularExpressions.Regex.IsMatch(color, "^#[0-9A-Fa-f]{6}$")) color = "#434A54";
         var c = J.New("id", Guid.NewGuid().ToString("N"), "kind", "key", "name", name, "color", color, "icon", Cut(J.S(k, "icon"), 12), "action", CleanAction(J.O(k, "action"), had, false));
         OwnBack(c, k);
+        // Eigenes Symbol: Name eines eingebauten oder die Nummer eines Bildes, das am PC hochgeladen wurde
+        string own = J.S(k, "own");
+        if (System.Text.RegularExpressions.Regex.IsMatch(own, @"\A[a-z]{1,12}\z") || Pictures.Has(own)) c["own"] = own;
         return c;
     }
 

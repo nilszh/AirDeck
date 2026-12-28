@@ -151,6 +151,13 @@ iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;outline:1px 
 .tile{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:#fff;overflow:hidden}
 .tile svg{width:56%;height:56%}
 .tile img{width:100%;height:100%;object-fit:contain}
+.tile.own>*{grid-area:1/1}
+.signs{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;max-height:300px;overflow:auto}
+.signs button{display:grid;place-items:center;height:56px;border-radius:12px;background:var(--card);border:2px solid transparent}
+.signs button:hover{border-color:var(--edge)}
+.signs [aria-pressed=true]{border-color:var(--gold)}
+.signs svg{width:26px;height:26px}
+.signs img{width:40px;height:40px;object-fit:contain;border-radius:8px}
 .vols{display:flex;flex-direction:column;gap:4px}
 .vols p{margin-top:6px}
 .vols button{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 12px;border-radius:10px;background:var(--card);font-weight:600;text-align:left;border:1px solid transparent}
@@ -301,6 +308,7 @@ dialog.slim{width:min(440px,calc(100vw - 32px))}
 <datalist id="procs"></datalist>
 <input type="file" id="file" accept="image/gif,image/webp,image/png,image/jpeg" multiple hidden>
 <input type="file" id="iconFile" accept="image/*" hidden>
+<input type="file" id="signFile" accept="image/*" hidden>
 <p id="msg" role="status" hidden></p>
 <script>
 'use strict';
@@ -597,6 +605,23 @@ $('iconFile').onchange = () => {
   if (f && p) square(f).then((data) => profile('icon', l, p.id, { data }, T('Bild gespeichert.')), (e) => say(e.message));
 };
 
+// ---- Eigenes Symbol für eine Taste ----
+function openSign(i) {
+  const k = dk().kit, signs = Object.keys(k.ICONS), set = (own, ok) => { $('dlg').close(); act((d) => d.set({ own })).then(() => { if (ok) say(ok); }); };
+  // Bilder, die schon auf anderen Tasten liegen, lassen sich wieder nehmen.
+  const used = [...new Set(lay.layouts.flatMap((l) => l.items.flatMap((x) => [x, ...(x.under || [])])).filter((x) => x && x.own && !k.ICONS[x.own]).map((x) => x.own))];
+  const one = (own, name, face) => h('button', { type: 'button', title: name, 'aria-label': name, 'aria-pressed': String(i.own === own), onclick: () => set(own) }, face);
+  $('signFile').onchange = () => {
+    const f = $('signFile').files[0];
+    $('signFile').value = '';
+    if (f) square(f).then((data) => api('admin/picture', { data })).then((r) => set(r.id, T('Bild gespeichert.')), (e) => say(e.message));
+  };
+  dialog(T('Symbol für ') + k.name(i), h('div', { c: 'body' },
+    h('div', { c: 'two' }, btn(T('Eigenes Bild wählen'), 'image', () => $('signFile').click(), 'pri'), btn(T('Normales Symbol'), 'sync', () => set(undefined), '', { disabled: !i.own })),
+    used.length > 0 && group(T('Deine Bilder'), h('div', { c: 'signs' }, used.map((id, n) => one(id, T('Bild ') + (n + 1), picture('profile/icon/' + id))))),
+    group(T('Eingebaute Symbole'), h('div', { c: 'signs' }, signs.map((n, x) => one(n, T('Symbol ') + (x + 1), ic(n)))))), true);
+}
+
 // ---- Kopieren, Einfügen, Löschen ----
 let clip = null; // das zuletzt kopierte Element, gilt auch in anderen Layouts
 const picked = () => { const n = page === 'deck' && dk() && dk().now(); return n && !n.moving ? n : null; };
@@ -607,7 +632,7 @@ window.deckMenu = (x, y) => {
   const n = picked(), r = $('frame').getBoundingClientRect(), k = r.width / $('frame').clientWidth || 1;
   if (!n) return;
   const key = (t) => h('span', { c: 'keys' }, t), paste = mi('paste', [h('span', { c: 'grow' }, T('Einfügen')), key(T('Strg + V'))], pasteItem, { disabled: !clip });
-  menuAt(r.left + x * k, r.top + y * k, n.item ? [mi('copy', [h('span', { c: 'grow' }, T('Kopieren')), key(T('Strg + C'))], copyItem), paste, h('hr'), mi('trash', [h('span', { c: 'grow' }, T('Löschen')), key(T('Entf'))], removeItem, { c: 'bad' })]
+  menuAt(r.left + x * k, r.top + y * k, n.item ? [mi('copy', [h('span', { c: 'grow' }, T('Kopieren')), key(T('Strg + C'))], copyItem), paste, n.item.kind === 'key' && mi('image', T('Symbol ändern'), () => openSign(n.item)), h('hr'), mi('trash', [h('span', { c: 'grow' }, T('Löschen')), key(T('Entf'))], removeItem, { c: 'bad' })]
     : [mi('plus', T('Hinzufügen'), () => openPicker()), paste]);
 };
 function editKeys(w) {
@@ -739,6 +764,7 @@ function itemForm(d, { item: i, span, layout: l }) {
     h('div', { c: 'who' }, key ? k.tile(i) : h('span', { c: 'tile', s: 'background:#434A54' }, ic(WICON[i.widget])), h('div', { c: 'grow' }, h('h2', {}, title), h('p', { c: 'dim small' }, key ? CAT[catOf(i.action)][1] : 'Widget')), ico('stop', T('Auswahl aufheben'), () => d.clear())),
     key && group('Name', name),
     group(key ? T('Das passiert beim Tippen') : T('Inhalt'), h('div', { c: 'act' }, h('span', { c: 'grow cut', title: key ? what(i.action) : '' }, key ? what(i.action) : title), btn(T('Ändern'), '', () => openPicker(i)))),
+    key && group(T('Symbol'), h('div', { c: 'act' }, h('span', { c: 'grow cut' }, !i.own ? T('Normal') : k.ICONS[i.own] ? T('Eingebautes Symbol') : T('Eigenes Bild')), btn(T('Ändern'), '', () => openSign(i)))),
     i.widget === 'gif' && group(T('Bild'), chooser(i.media, (id) => set({ media: id, ...(id !== i.media && { crop: undefined }) })), seg([['fill', T('Füllen')], ['all', T('Ganz zeigen')]], i.show === 'all' ? 'all' : 'fill', (v) => set({ show: v }), T('Darstellung')), i.media && i.show !== 'all' && k.cropper(pic, i.media, i, false, (save) => { const x = { crop: pic.crop }; if (save) set(x); else peek((y) => y.peek(x)); })),
     i.widget === 'volume' && volForm(k, i, set),
     i.widget === 'clock' && h('div', { c: 'row' }, h('span', { c: 'grow' }, T('Sekunden anzeigen')), sw(i.secs, (v) => set({ secs: v }), T('Sekunden anzeigen'))),

@@ -27,7 +27,7 @@ static class Uninstall
             foreach (var f in new[] { "config.json", "airdeck.log", "handy-deck.log", "discord.dat" }) File.Delete(Path.Combine(Paths.Data, f));
             foreach (var id in Gifs.List()) File.Delete(Path.Combine(Paths.Data, "gifs", id));
             try { Directory.Delete(Path.Combine(Paths.Data, "gifs")); } catch { }
-            Pictures.Keep(new System.Collections.Generic.HashSet<string>());
+            Pictures.Keep(new System.Collections.Generic.HashSet<string>(), true);
             try { Directory.Delete(Path.Combine(Paths.Data, "profile")); } catch { }
             try { Directory.Delete(Paths.Data); } catch { }
         }

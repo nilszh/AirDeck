@@ -366,6 +366,7 @@ static class Program
                 return J.New("address", "http://" + LanIp() + ":" + Port + "/", "code", open ? code : "");
             }
             if (path == "/api/admin/profile") return Config.Profile(J.S(b, "how"), b);
+            if (path == "/api/admin/picture") return J.New("id", Pictures.Add(J.S(b, "data")));
             if (path == "/api/admin/rules") Config.SaveRules(b);
             else if (path == "/api/admin/remove") Config.RemoveDevice(J.S(b, "id"));
             else if (path == "/api/admin/device") Config.SetDevice(J.S(b, "id"), J.S(b, "name"), J.S(b, "layout"));
