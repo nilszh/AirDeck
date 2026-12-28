@@ -591,7 +591,7 @@ function dragable(e, it) {
 const autoOn = () => !state || state.auto !== false;
 // Layout-Leiste am PC ausgeblendet? Beim Bearbeiten ist sie immer da.
 const hiddenBar = () => !!state && state.bar === false && !peeking && (!edit || BARE);
-// Ohne Leiste holt Wischen nach oben oder unten sie für ein paar Sekunden zurück: für Auto, Bearbeiten, Profile und Vollbild.
+// Ohne Leiste holt ein langer Wisch nach oben oder unten sie für ein paar Sekunden zurück: für Auto, Bearbeiten, Profile und Vollbild.
 let peeking = false, peekEnd = 0;
 // Am PC lässt sich das Ändern an den Geräten abschalten. Dann sind sie nur zum Drücken da.
 const canEdit = () => BARE || !state || state.edit !== false;
@@ -661,15 +661,16 @@ function drawTabs() {
 }
 
 // Wischen wechselt das Layout: wie beim Blättern, nach links zum nächsten, nach rechts zum vorherigen.
+// Beim Tippen verrutscht der Finger leicht. Die ausgeblendete Leiste kommt deshalb erst nach einem Wisch über ein gutes Drittel des Displays.
 let swiped = false;
 function setupSwipe() {
   const grid = $('grid'), calm = matchMedia('(prefers-reduced-motion:reduce)');
   const slide = (from, ms) => { if (!calm.matches) grid.animate([{ transform: `translateX(${from}px)`, opacity: ms > 160 ? .3 : 1 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.2,.8,.3,1)' }); };
-  let id = -1, x0 = 0, y0 = 0, on = false;
+  let id = -1, x0 = 0, y0 = 0, on = false, tall = false;
   grid.addEventListener('pointerdown', (d) => {
     if (d.pointerType === 'mouse' && (!hiddenBar() || d.button)) { swiped = false; return; } // ohne Leiste geht es auch mit der Maus
     if (!d.isPrimary) { id = -1; grid.style.transform = ''; return; } // zwei Finger sind kein Wischen
-    swiped = on = false; id = -1;
+    swiped = on = tall = false; id = -1;
     if (edit || busy) return;
     id = d.pointerId; x0 = d.clientX; y0 = d.clientY;
   });
@@ -677,11 +678,11 @@ function setupSwipe() {
     if (m.pointerId !== id) return;
     if (choosing || $("sheet").open) { id = -1; return; } // nach langem Halten
     const x = m.clientX - x0, y = m.clientY - y0;
+    if (tall) { if (Math.abs(y) > 40) swiped = true; return; } // so weit ist es kein Tippen mehr
     if (!on) {
       if (Math.hypot(x, y) < 14) return;
       if (Math.abs(x) < Math.abs(y) * 1.2) {
-        id = -1;
-        if (state && state.bar === false) { swiped = true; peekBar(!peeking); }
+        if (state && state.bar === false) tall = true; else id = -1;
         return;
       }
       on = swiped = true;
@@ -691,8 +692,9 @@ function setupSwipe() {
   const end = (u) => {
     if (u.pointerId !== id) return;
     id = -1;
+    const x = u.clientX - x0, y = Math.abs(u.clientY - y0);
+    if (tall && u.type === 'pointerup' && y >= Math.max(120, innerHeight * .35) && y > Math.abs(x) * 1.5) peekBar(!peeking);
     if (!on) return;
-    const x = u.clientX - x0;
     grid.style.transform = '';
     const next = layouts[layouts.indexOf(current()) - Math.sign(x)];
     if (u.type !== 'pointerup' || Math.abs(x) < 50 || !next) return slide(u.type === 'pointerup' ? x * .3 : 0, 160);
@@ -1787,7 +1789,7 @@ async function tick() {
     }
     if (was && was.bar !== s.bar && (!edit || BARE) && layouts.length) {
       draw();
-      if (!s.bar && !BARE) say(T('Leiste ausgeblendet. Wisch nach oben oder unten, um sie kurz zu zeigen.'));
+      if (!s.bar && !BARE) say(T('Leiste ausgeblendet. Wisch weit nach oben oder unten, um sie kurz zu zeigen.'));
     }
     if (version && version !== s.v && !edit && !$("sheet").open) return location.reload(); // neue Fassung am PC
     version = version || s.v;
