@@ -606,18 +606,49 @@ $('iconFile').onchange = () => {
 };
 
 // ---- Eigenes Symbol für eine Taste ----
+// Holt das Symbol aus einer EXE, das auch Windows zeigt, in der größten Fassung. Gelesen werden nur die nötigen Stellen der Datei.
+async function exeIcon(file) {
+  const none = new Error(T('In dieser Datei steckt kein Symbol.'));
+  const read = async (at, n) => { const b = await file.slice(at, at + n).arrayBuffer(); if (n > 1e7 || b.byteLength < n) throw none; return new DataView(b); };
+  try {
+    const pe = (await read(0, 64)).getUint32(60, true), top = await read(pe, 24);
+    if (top.getUint32(0, true) !== 0x4550) throw none;
+    const size = top.getUint16(20, true), opt = await read(pe + 24, size), rva = opt.getUint32(opt.getUint16(0, true) === 0x20b ? 128 : 112, true);
+    const count = top.getUint16(6, true), secs = await read(pe + 24 + size, count * 40);
+    const place = (v) => {
+      for (let i = 0; i < count; i++) { const [len, from, raw, at] = [8, 12, 16, 20].map((o) => secs.getUint32(i * 40 + o, true)); if (v >= from && v < from + Math.max(len, raw)) return v - from + at; }
+      throw none;
+    };
+    const root = place(rva);
+    // Einträge eines Verzeichnisses: Nummer und Stelle. Das oberste Bit heißt „noch ein Verzeichnis“.
+    const list = async (at) => { const d = await read(root + at, 16), n = d.getUint16(12, true) + d.getUint16(14, true), e = await read(root + at + 16, n * 8); return Array.from({ length: n }, (x, i) => [e.getUint32(i * 8, true), e.getUint32(i * 8 + 4, true) & 0x7fffffff]); };
+    const kinds = await list(0), of = async (kind) => { const k = kinds.find((x) => x[0] === kind); if (!k) throw none; return list(k[1]); };
+    const load = async (entry) => { const [[, at]] = await list(entry[1]), d = await read(root + at, 8); return read(place(d.getUint32(0, true)), d.getUint32(4, true)); };
+    const group = await load((await of(14))[0]);
+    const all = Array.from({ length: Math.min(group.getUint16(4, true), (group.byteLength - 6) / 14) }, (x, i) => 6 + i * 14).sort((a, b) => (group.getUint8(b) || 256) - (group.getUint8(a) || 256) || group.getUint16(b + 6, true) - group.getUint16(a + 6, true));
+    const pic = await load((await of(3)).find((x) => x[0] === group.getUint16(all[0] + 12, true)));
+    // Als ICO-Datei mit einem einzigen Bild verpacken, die kann der Browser lesen.
+    const ico = new DataView(new ArrayBuffer(22));
+    ico.setUint16(2, 1, true); ico.setUint16(4, 1, true);
+    for (let i = 0; i < 12; i++) ico.setUint8(6 + i, group.getUint8(all[0] + i));
+    ico.setUint32(18, 22, true);
+    return new Blob([ico, pic], { type: 'image/x-icon' });
+  } catch (e) { throw e.name === 'NotReadableError' ? new Error(T('Windows lässt AirDeck diese Datei nicht lesen.')) : none; }
+}
 function openSign(i) {
-  const k = dk().kit, signs = Object.keys(k.ICONS), set = (own, ok) => { $('dlg').close(); act((d) => d.set({ own })).then(() => { if (ok) say(ok); }); };
+  const k = dk().kit, signs = Object.keys(k.ICONS), set = (own, ok) => { $('dlg').close(); act((d) => d.set({ own }).then((good) => { if (good && ok) say(ok); })); };
   // Bilder, die schon auf anderen Tasten liegen, lassen sich wieder nehmen.
   const used = [...new Set(lay.layouts.flatMap((l) => l.items.flatMap((x) => [x, ...(x.under || [])])).filter((x) => x && x.own && !k.ICONS[x.own]).map((x) => x.own))];
   const one = (own, name, face) => h('button', { type: 'button', title: name, 'aria-label': name, 'aria-pressed': String(i.own === own), onclick: () => set(own) }, face);
   $('signFile').onchange = () => {
     const f = $('signFile').files[0];
     $('signFile').value = '';
-    if (f) square(f).then((data) => api('admin/picture', { data })).then((r) => set(r.id, T('Bild gespeichert.')), (e) => say(e.message));
+    if (f) (/\.exe$/i.test(f.name) ? exeIcon(f).then(square) : square(f)).then((data) => api('admin/picture', { data })).then((r) => set(r.id, T('Bild gespeichert.')), (e) => say(e.message));
   };
+  const choose = (accept) => { $('signFile').accept = accept; $('signFile').click(); };
   dialog(T('Symbol für ') + k.name(i), h('div', { c: 'body' },
-    h('div', { c: 'two' }, btn(T('Eigenes Bild wählen'), 'image', () => $('signFile').click(), 'pri'), btn(T('Normales Symbol'), 'sync', () => set(undefined), '', { disabled: !i.own })),
+    h('div', { c: 'two' }, btn(T('Eigenes Bild wählen'), 'image', () => choose('image/*'), 'pri'), btn(T('Aus einer .exe'), 'app', () => choose('.exe'))),
+    i.own && btn(T('Normales Symbol'), 'sync', () => set(undefined)),
     used.length > 0 && group(T('Deine Bilder'), h('div', { c: 'signs' }, used.map((id, n) => one(id, T('Bild ') + (n + 1), picture('profile/icon/' + id))))),
     group(T('Eingebaute Symbole'), h('div', { c: 'signs' }, signs.map((n, x) => one(n, T('Symbol ') + (x + 1), ic(n)))))), true);
 }

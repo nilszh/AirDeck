@@ -6,6 +6,15 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 
 ## Offen
 
+### Nächste Version: Symbol aus einer .exe
+
+- **Art:** geändert
+- **Was ist anders:** Als Symbol einer Taste lässt sich auch das aus einer .exe übernehmen. Die Datei wird nur gelesen, nicht gestartet.
+- **Stelle auf der Webseite:** Funktionen, bei den eigenen Symbolen
+- **Text Deutsch:** Gib deinen Spielen und Programmen eigene Symbole: ein Bild von dir, das Symbol aus einer .exe oder eins aus AirDeck.
+- **Text Englisch:** Give your games and programs their own icons: your own picture, the icon from an .exe file, or one from AirDeck.
+- **Bild:** keins
+
 ### 1.23.0: Audiogeräte wechseln
 
 - **Art:** neu

@@ -49,7 +49,7 @@ If you close the window, AirDeck keeps running next to the clock. To quit, right
 - **Discord:** toggle microphone and sound, stream your screen, switch the voice channel or server, jump straight to a fixed channel, and disconnect. This needs your own free Discord app once, and AirDeck guides you through it.
 - **Appearance:** your own colors, pictures, and GIFs, for the whole deck or single buttons. Move, zoom, and rotate them until they fit. Portrait and landscape each have their own arrangement and crop.
 - **Audio devices:** switch the Windows default device and the default communication device, for speakers and microphones. Choose from a list, or set up a button that always switches to the same device.
-- **Icons:** give any button, such as a game, your own picture or one of the built-in icons.
+- **Icons:** give any button, such as a game, your own picture, the icon from an .exe file, or one of the built-in icons.
 - **Safety prompt:** AirDeck asks before a button ends a game or a stream.
 - **Editing:** click a button in the preview on the PC and change it next to it, or edit right on the phone. Right-click a button to copy, paste, or delete it, or use **Ctrl + C**, **Ctrl + V**, and **Del**. This also works between layouts.
 - **Only for pressing:** turn off editing on phones and tablets under **Devices**. Without the layout bar, the buttons fill the whole display. A long swipe up or down shows the bar for a moment.
