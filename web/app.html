@@ -392,6 +392,7 @@ const ICONS = {
   mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3', lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
   head: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5.500a1.500 1.500 0 0 1-1.500-1.500zM20 14h-3v6h1.500a1.500 1.500 0 0 0 1.500-1.500z', screen: 'M3 4h18v12H3zM8 20h8M12 16v4M10.500 7.500l4 2.500l-4 2.500z',
   users: 'M9 4a3.500 3.500 0 1 0 0 7a3.500 3.500 0 0 0 0-7M2.500 20c0-7 13-7 13 0M16 4.500a3.500 3.500 0 0 1 0 6.200M18 14.500c2.400.8 3.500 2.900 3.500 5.500', server: 'M3 4h18v7H3zM3 13h18v7H3zM7 7.500v.1M7 16.500v.1M11 7.500h6M11 16.500h6',
+  room: 'M10 4h10v16H10M3 12h11M10 8l4 4l-4 4',
   hang: 'M3 13c0-6 18-6 18 0v3l-5 1v-3.500c-2.500-.8-5.500-.8-8 0V17l-5-1z',
   edit: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
   prev: 'M19 5L9 12l10 7zM5 5v14', next: 'M5 5l10 7l-10 7zM19 5v14', pause: 'M8 5v14M16 5v14', start: 'M7 5l12 7l-12 7z', vol: 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6'
@@ -405,6 +406,9 @@ const FOLDERS = { desktop: 'Desktop', docs: T('Dokumente'), downloads: 'Download
 const CMDS = { mic: [T('Mikro an / aus'), 'mic', T('Mikro')], lock: [T('PC sperren'), 'lock'], lastgame: [T('Letztes Spiel starten'), 'game'], closegame: [T('Spiel beenden'), 'stop'], play: [T('Wiedergabe / Pause'), 'start'], prev: [T('Voriger Titel'), 'prev'], next: [T('Nächster Titel'), 'next'], volup: [T('Lauter'), 'vol'], voldown: [T('Leiser'), 'vol'], volmute: [T('Sound an / aus'), 'vol', 'Sound'],
   dcmic: [T('Discord: Mikro an / aus'), 'mic', T('DC Mikro')], dcsound: [T('Discord: Sound an / aus'), 'head', 'DC Sound'], dcstream: [T('Discord: Bildschirm streamen an / aus'), 'screen', 'DC Stream'],
   dcchannel: [T('Discord: Kanal wechseln'), 'users', T('DC Kanal')], dcserver: [T('Discord: Server und Kanal wechseln'), 'server', 'DC Server'], dcleave: [T('Discord: Verbindung trennen'), 'hang', T('DC Trennen')] };
+// Ein fester Kanal steht als „dcroom:Nummer“ in der Taste, die Beschriftung nennt Kanal und Server.
+const isRoom = (a) => a.type === 'cmd' && a.id.startsWith('dcroom'), roomName = (a) => T('Discord: fester Kanal') + (a.id.includes(':') && a.label ? ': ' + a.label : '');
+const roomOf = (c, server) => ({ type: 'cmd', id: 'dcroom:' + c.id, label: c.name + ' · ' + server.name, short: c.name, icon: 'room' });
 const PICKS = ['dcchannel', 'dcserver']; // öffnen eine Auswahl, passen also in keinen Ablauf
 // Diese Befehle zeigen ihren Stand: grün = an, rot und durchgestrichen = aus, grau = unbekannt.
 const SWITCH = { 1: ['#1E8A4C', T('an')], 0: ['#C9343A', T('aus')], [-1]: ['#59616B', T('nicht verbunden')] };
@@ -1089,8 +1093,10 @@ function press(it) {
   if (isStream(it) && !(state && state.sw && state.sw.dcstream === 1)) return openShare();
   if (it.action.type === 'cmd' && PICKS.includes(it.action.id)) return openVoice(it.action.id === 'dcchannel');
   if (it.action.type === 'cmd' && has('dcleave')) return leaveVoice();
+  const moves = steps.some(isRoom);
+  if (isRoom(it.action)) return live ? ask(T('Kanal wechseln?'), T('Damit beendest du auch deinen Discord-Stream.'), run) : run();
   if (it.action.type === 'cmd' && has('closegame') && !game) return say(T('Es läuft kein erkanntes Spiel.'));
-  const ends = [has('closegame') && game, (has('dcstream') || has('dcleave')) && live && T('deinen Discord-Stream')].filter(Boolean);
+  const ends = [has('closegame') && game, (has('dcstream') || has('dcleave') || moves) && live && T('deinen Discord-Stream')].filter(Boolean);
   if (!ends.length) return run();
   // „stop“ statt umschalten: Ist der Stream inzwischen aus, soll das Ja keinen neuen starten.
   if (isStream(it)) return ask(T('Stream beenden?'), T('Willst du deinen Discord-Stream wirklich beenden?'), () => { say(T('Beendet den Stream …')); send('share', { how: 'stop' }); });
@@ -1414,7 +1420,7 @@ function act(f) {
 }
 const full = () => { say(T('Dafür ist nicht genug Platz. Entferne zuerst ein Widget.'), true); return null; };
 if (BARE) Object.assign(deck, {
-  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, WIDGETS, TYPE_ICON, tile, cropper, isSwitch, sizeOf, name: stockName, volName, volPick, volRows },
+  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, isRoom, roomName, roomOf, WIDGETS, TYPE_ICON, tile, cropper, isSwitch, sizeOf, name: stockName, volName, volPick, volRows },
   now() {
     const l = current(), it = l && sel.length ? at(sel[0]) : null;
     return l ? { layout: l, item: it || null, span: it ? it[geo().span] || '1' : '', moving: moving >= 0, state } : null;
@@ -1700,19 +1706,28 @@ async function openSheet(old) {
     if (f.type === 'app') return library.apps.map((x) => ({ type: 'app', id: x.id, label: x.name }));
     if (f.type === 'game') return library.games.map((x) => ({ type: 'game', id: x.id, label: x.name }));
     if (f.type === 'folder') return Object.entries(FOLDERS).map(([id, label]) => ({ type: 'folder', id, label }));
-    if (f.type === 'cmd') return Object.entries(CMDS).map(([id, c]) => ({ type: 'cmd', id, label: c[0], short: c[2] }));
+    if (f.type === 'cmd' && f.room) return [{ back: true, label: T('Zurück') }, ...(f.room.channels ? f.room.channels.map((c) => ({ ...roomOf(c, f.room.server), label: c.name, full: c.name + ' · ' + f.room.server.name })) : f.room.servers.map((s) => ({ server: s.id, label: s.name })))];
+    if (f.type === 'cmd') return [...Object.entries(CMDS).map(([id, c]) => ({ type: 'cmd', id, label: c[0], short: c[2] })), { server: '', label: roomName({ id: f.id, label: f.label }), on: f.id.startsWith('dcroom:') }];
     const out = f.steps.slice(), add = (x) => { if (!out.some((y) => same(x, y))) out.push(x); };
     layouts.forEach((l) => l.items.forEach((it) => { if (it.kind === 'key' && it.action.type !== 'macro' && !PICKS.includes(it.action.id)) add({ ...it.action, label: stockName(it) }); }));
     library.apps.forEach((x) => add({ type: 'app', id: x.id, label: x.name }));
     return out;
   }
+  // Fester Kanal: erst die Server, dann die Kanäle
+  async function rooms(id) {
+    err.textContent = T('Lädt die Auswahl …');
+    try { f.room = await api(id ? 'voice/' + id : 'voice'); err.textContent = ''; } catch (e) { err.textContent = e.known ? e.message : T('Der PC antwortet nicht.'); }
+    fill(); list.scrollTop = 0;
+  }
   function fill() {
     const top = list.scrollTop, o = options().filter((x) => x.label.toLowerCase().includes(f.q));
     list.replaceChildren(...(o.length ? o.map((x) => {
-      const n = f.type === 'macro' ? f.steps.findIndex((s) => same(s, x)) : -1, on = f.type === 'macro' ? n >= 0 : x.id === f.id;
+      const n = f.type === 'macro' ? f.steps.findIndex((s) => same(s, x)) : -1, on = f.type === 'macro' ? n >= 0 : x.on || (!!x.id && x.id === f.id);
       return el('button', { type: 'button', ariaPressed: String(on), onclick: () => {
-        if (f.type === 'macro') { n >= 0 ? f.steps.splice(n, 1) : f.steps.push(x); }
-        else { f.id = x.id; f.label = x.label; if (f.type === 'url') url.value = x.id; if (f.auto) name.value = f.name = (x.short || x.label).slice(0, 24); }
+        if (x.back) { if (f.room.channels) return rooms(''); f.room = null; }
+        else if ('server' in x) return rooms(x.server);
+        else if (f.type === 'macro') { n >= 0 ? f.steps.splice(n, 1) : f.steps.push(x); }
+        else { f.id = x.id; f.label = x.full || x.label; f.icon = f.type === 'cmd' ? '' : f.icon; if (f.type === 'url') url.value = x.id; if (f.auto) name.value = f.name = (x.short || x.label).slice(0, 24); }
         fill();
       } }, el('span', {}, x.label), on ? el('span', {}, f.type === 'macro' ? T('Schritt ') + (n + 1) : T('Gewählt')) : null);
     }) : [el('p', {}, T('Nichts gefunden.'))]));
@@ -1720,7 +1735,7 @@ async function openSheet(old) {
   }
   function paint() {
     sizes.replaceChildren(...Object.entries(GIF_SIZES).map(([k, t]) => el('button', { type: 'button', ariaPressed: String(k === f.size), onclick: () => { f.size = k; paint(); } }, t)));
-    types.replaceChildren(...Object.entries(TYPES).map(([k, n]) => el('button', { type: 'button', ariaPressed: String(k === f.type), onclick: () => { if (k !== f.type) { f.type = k; f.id = k === 'url' ? url.value.trim() : ''; f.icon = ''; f.q = search.value = ''; paint(); } } }, n)));
+    types.replaceChildren(...Object.entries(TYPES).map(([k, n]) => el('button', { type: 'button', ariaPressed: String(k === f.type), onclick: () => { if (k !== f.type) { f.type = k; f.room = null; f.id = k === 'url' ? url.value.trim() : ''; f.icon = ''; f.q = search.value = ''; paint(); } } }, n)));
     cols.replaceChildren(...Object.entries(COLORS).map(([n, c]) => { const x = el('button', { type: 'button', ariaLabel: T(n), ariaPressed: String(c === f.color), onclick: () => { f.color = c; paint(); } }); x.style.background = c; return x; }));
     urlBox.hidden = f.type !== 'url'; search.hidden = !['app', 'game', 'macro'].includes(f.type);
     fill();
@@ -1730,7 +1745,7 @@ async function openSheet(old) {
     if (f.type === 'url' && f.id && !/^https?:\/\//i.test(f.id)) f.id = 'https://' + f.id;
     const bad = !f.name.trim() ? T('Gib der Taste einen Namen.') : f.type === 'macro' ? (f.steps.length ? '' : T('Wähle mindestens einen Schritt.')) : f.id ? '' : f.type === 'url' ? T('Gib eine Adresse ein.') : T('Wähle etwas aus der Liste.');
     if (bad) { err.textContent = bad; return; }
-    const it = { span: "1", wspan: "1", ...(old && { slot: old.slot, wide: old.wide, span: old.span, wspan: old.wspan, under: old.under, ...(old.bg && { bg: old.bg }) }), [geo().pos]: slot, kind: "key", name: f.name.trim(), color: f.color, icon: f.icon || (f.type === 'cmd' ? CMDS[f.id][1] : TYPE_ICON[f.type]), action: f.type === 'macro' ? { type: 'macro', steps: f.steps } : { type: f.type, id: f.id, label: f.label || f.name } };
+    const it = { span: "1", wspan: "1", ...(old && { slot: old.slot, wide: old.wide, span: old.span, wspan: old.wspan, under: old.under, ...(old.bg && { bg: old.bg }) }), [geo().pos]: slot, kind: "key", name: f.name.trim(), color: f.color, icon: f.icon || (f.type === 'cmd' ? (CMDS[f.id] || ['', 'room'])[1] : TYPE_ICON[f.type]), action: f.type === 'macro' ? { type: 'macro', steps: f.steps } : { type: f.type, id: f.id, label: f.label || f.name } };
     const l = layouts.find((x) => x.id === home); // Auto kann inzwischen umgeschaltet haben
     const undo = l.items, was = mode;
     l.items = undo.filter((x) => x !== old); l.items.push(it);

@@ -219,7 +219,7 @@ static class Discord
     // ---- Sprachkanal wechseln und verlassen ----
     static readonly object choosing = new object();
     static readonly Dictionary<string, D> servers = new Dictionary<string, D>();         // zuletzt gezeigt, nur das darf ein Gerät öffnen
-    static readonly Dictionary<string, string> rooms = new Dictionary<string, string>(); // Kanal und sein Name
+    static readonly HashSet<string> rooms = new HashSet<string>();                       // ebenso die Kanäle
     static readonly Dictionary<string, Blob> icons = new Dictionary<string, Blob>();
     static string lastServer = "";
 
@@ -279,26 +279,32 @@ static class Discord
             found.Add(J.New("id", J.S(c, "id"), "name", J.S(c, "name"), "stage", type == 13, "people", people, "limit", more == null ? 0 : J.I(more, "user_limit"), "at", more == null ? int.MaxValue : J.I(more, "position"), "n", found.Count));
         }
         found.Sort(delegate(D a, D b) { int d = ((int)a["at"]).CompareTo((int)b["at"]); return d != 0 ? d : ((int)a["n"]).CompareTo((int)b["n"]); });
-        lock (choosing) foreach (var c in found) rooms[J.S(c, "id")] = J.S(c, "name");
+        lock (choosing) foreach (var c in found) rooms.Add(J.S(c, "id"));
         lastServer = id;
         return J.New("server", J.New("id", id, "name", J.S(server, "name")), "channels", found, "current", J.S(now, "id"));
     }
 
     public static string Join(string id, bool swap)
     {
-        string name;
-        lock (choosing) if (!rooms.TryGetValue(id, out name)) throw new Bad(Lang.T("Diese Auswahl ist veraltet. Öffne sie nochmal."));
+        lock (choosing) if (!rooms.Contains(id)) throw new Bad(Lang.T("Diese Auswahl ist veraltet. Öffne sie nochmal."));
+        if (share == 1 && !swap) throw new Bad(Lang.T("Du streamst gerade. Beim Wechseln endet der Stream."));
+        return Go(id);
+    }
+
+    // Geht in diesen Kanal. Auch für Tasten mit festem Kanal, deren Ziel in der Belegung am PC steht.
+    public static string Go(string id)
+    {
         lock (pressing)
         {
             NeedOn();
             var now = Call();
-            if (J.S(now, "id") == id) return Lang.T("Du bist schon in ") + name;
-            if (share == 1 && !swap) throw new Bad(Lang.T("Du streamst gerade. Beim Wechseln endet der Stream."));
+            if (J.S(now, "id") == id) return Lang.T("Du bist schon in ") + J.S(now, "name");
             var args = J.New("channel_id", id, "timeout", 10);
             if (now != null) args["force"] = true; // Discord verlangt das, wenn man schon in einem Kanal ist
             try { now = Ask("SELECT_VOICE_CHANNEL", args, null, 12000); }
             catch (RpcError e) { throw new Bad(Lang.T("Discord lässt dich nicht in diesen Kanal: ") + e.Message); }
-            return Lang.T("Verbunden mit ") + name;
+            if (J.S(now, "guild_id") != "") lastServer = J.S(now, "guild_id");
+            return Lang.T("Verbunden mit ") + J.S(now, "name");
         }
     }
 

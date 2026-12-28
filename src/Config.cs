@@ -337,7 +337,7 @@ static class Config
         if (t == "app") ok = Library.Apps.ContainsKey(id) || had.Contains(Key(a));
         else if (t == "game") ok = Library.Games.Exists(delegate(Game g) { return g.Id == id; }) || had.Contains(Key(a));
         else if (t == "folder") ok = Array.IndexOf(Folders, id) >= 0;
-        else if (t == "cmd") ok = Array.IndexOf(Cmds, id) >= 0;
+        else if (t == "cmd") ok = Array.IndexOf(Cmds, id) >= 0 || System.Text.RegularExpressions.Regex.IsMatch(id, @"\Adcroom:[0-9]{1,22}\z"); // fester Sprachkanal
         else if (t == "url")
         {
             Uri u;

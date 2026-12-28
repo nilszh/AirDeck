@@ -71,6 +71,7 @@ static class Actions
 
     public static string Cmd(string id)
     {
+        if (id.StartsWith("dcroom:")) return Discord.Go(id.Substring(7));
         switch (id)
         {
             case "lock": Native.LockWorkStation(); return Lang.T("PC gesperrt");
