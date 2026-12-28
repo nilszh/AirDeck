@@ -6,7 +6,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 
 ## Offen
 
-### Nächste Version: Symbol aus einer .exe
+### 1.23.1: Symbol aus einer .exe
 
 - **Art:** geändert
 - **Was ist anders:** Als Symbol einer Taste lässt sich auch das aus einer .exe übernehmen. Die Datei wird nur gelesen, nicht gestartet.
