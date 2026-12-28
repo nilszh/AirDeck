@@ -6,6 +6,15 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 
 ## Offen
 
+### Nächste Version: Sprachkanal in Discord wechseln
+
+- **Art:** neu
+- **Was ist anders:** Drei neue Discord-Tasten: Kanal wechseln, Server und Kanal wechseln (erst der Server, dann der Kanal) und Verbindung trennen. Die Auswahl zeigt, wer in welchem Kanal ist. Die Bilder der Server lädt der PC von Discord (cdn.discordapp.com).
+- **Stelle auf der Webseite:** Funktionen und Datenschutz
+- **Text Deutsch:** Wechsle in Discord den Sprachkanal oder den Server mit einem Tipp und sieh vorher, wer schon da ist.
+- **Text Englisch:** Switch your Discord voice channel or server with a tap, and see who's already there first.
+- **Bild:** keins
+
 ### 1.21.0: neues Fenster am PC und neues Logo
 
 - **Art:** geändert

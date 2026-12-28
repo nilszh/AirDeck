@@ -142,6 +142,17 @@ dialog::backdrop{background:#000A}
 .share em{position:absolute;top:12px;left:12px;padding:3px 8px;border-radius:8px;background:#1E8A4C;color:#fff;font-style:normal;font-size:12px}
 .share .busy{outline:3px solid #F2C14E;outline-offset:-3px}
 .wait .share button:not(.busy){opacity:.45}
+.rooms,.pop .rooms{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.rooms button{flex-direction:row;align-items:center;gap:12px;min-height:60px;padding:8px 12px}
+.rooms button[aria-current]{outline:2px solid #1E8A4C;outline-offset:-2px}
+.rooms .full{opacity:.6}
+.rooms .mark{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#2B3036}
+.rooms .mark svg{width:22px;height:22px}.rooms .mark img{width:40px;height:40px;object-fit:cover}
+.rooms .let{font-size:18px}
+.rooms .txt{flex:1;min-width:0;display:grid;gap:2px}
+.rooms .txt>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rooms small{font-size:13px;font-weight:400;color:#AEB5BD}
+.rooms i{flex:none;font-style:normal;font-size:13px;color:#AEB5BD}
 .kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kinds button{min-width:0;height:auto;min-height:46px;padding:8px 4px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px}.kinds svg{flex:none;width:18px;height:18px}
 @media (max-width:420px){.kinds button{flex-direction:column;gap:3px;font-size:13px}}
@@ -380,6 +391,8 @@ const ICONS = {
   cam: 'M3 7h12v10H3zM15 11l6-3v8l-6-3', bolt: 'M13 2L5 14h6l-1 8l9-13h-7z', stop: 'M5 5l14 14M19 5L5 19',
   mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3', lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
   head: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5.500a1.500 1.500 0 0 1-1.500-1.500zM20 14h-3v6h1.500a1.500 1.500 0 0 0 1.500-1.500z', screen: 'M3 4h18v12H3zM8 20h8M12 16v4M10.500 7.500l4 2.500l-4 2.500z',
+  users: 'M9 4a3.500 3.500 0 1 0 0 7a3.500 3.500 0 0 0 0-7M2.500 20c0-7 13-7 13 0M16 4.500a3.500 3.500 0 0 1 0 6.200M18 14.500c2.400.8 3.500 2.900 3.500 5.500', server: 'M3 4h18v7H3zM3 13h18v7H3zM7 7.500v.1M7 16.500v.1M11 7.500h6M11 16.500h6',
+  hang: 'M3 13c0-6 18-6 18 0v3l-5 1v-3.500c-2.500-.8-5.500-.8-8 0V17l-5-1z',
   edit: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
   prev: 'M19 5L9 12l10 7zM5 5v14', next: 'M5 5l10 7l-10 7zM19 5v14', pause: 'M8 5v14M16 5v14', start: 'M7 5l12 7l-12 7z', vol: 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6'
 };
@@ -390,7 +403,9 @@ const TYPE_ICON = { app: 'app', url: 'globe', folder: 'folder', game: 'game', ma
 const SITES = [['YouTube', 'https://www.youtube.com/'], ['Twitch', 'https://www.twitch.tv/'], ['Gmail', 'https://mail.google.com/mail/'], ['Netflix', 'https://www.netflix.com/browse'], ['OpenReallife', 'https://cp.openreallife.net/login.php']];
 const FOLDERS = { desktop: 'Desktop', docs: T('Dokumente'), downloads: 'Downloads', pictures: T('Bilder'), videos: 'Videos' };
 const CMDS = { mic: [T('Mikro an / aus'), 'mic', T('Mikro')], lock: [T('PC sperren'), 'lock'], lastgame: [T('Letztes Spiel starten'), 'game'], closegame: [T('Spiel beenden'), 'stop'], play: [T('Wiedergabe / Pause'), 'start'], prev: [T('Voriger Titel'), 'prev'], next: [T('Nächster Titel'), 'next'], volup: [T('Lauter'), 'vol'], voldown: [T('Leiser'), 'vol'], volmute: [T('Sound an / aus'), 'vol', 'Sound'],
-  dcmic: [T('Discord: Mikro an / aus'), 'mic', T('DC Mikro')], dcsound: [T('Discord: Sound an / aus'), 'head', 'DC Sound'], dcstream: [T('Discord: Bildschirm streamen an / aus'), 'screen', 'DC Stream'] };
+  dcmic: [T('Discord: Mikro an / aus'), 'mic', T('DC Mikro')], dcsound: [T('Discord: Sound an / aus'), 'head', 'DC Sound'], dcstream: [T('Discord: Bildschirm streamen an / aus'), 'screen', 'DC Stream'],
+  dcchannel: [T('Discord: Kanal wechseln'), 'users', T('DC Kanal')], dcserver: [T('Discord: Server und Kanal wechseln'), 'server', 'DC Server'], dcleave: [T('Discord: Verbindung trennen'), 'hang', T('DC Trennen')] };
+const PICKS = ['dcchannel', 'dcserver']; // öffnen eine Auswahl, passen also in keinen Ablauf
 // Diese Befehle zeigen ihren Stand: grün = an, rot und durchgestrichen = aus, grau = unbekannt.
 const SWITCH = { 1: ['#1E8A4C', T('an')], 0: ['#C9343A', T('aus')], [-1]: ['#59616B', T('nicht verbunden')] };
 const isSwitch = (a) => a.type === 'cmd' && ['mic', 'volmute', 'dcmic', 'dcsound', 'dcstream'].includes(a.id);
@@ -417,7 +432,7 @@ const auth = () => (LOCAL ? { 'X-Deck': 'local' } : token ? { Authorization: 'Be
 async function api(path, body) {
   const headers = auth();
   if (body) headers['Content-Type'] = 'application/json';
-  const r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body), signal: AbortSignal.timeout ? AbortSignal.timeout(path === 'share' ? 45000 : 20000) : undefined });
+  const r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body), signal: AbortSignal.timeout ? AbortSignal.timeout(path === 'share' || path.startsWith('voice') ? 45000 : 20000) : undefined });
   const j = await r.json();
   if (r.status === 401) { token = ''; store.set('token', ''); showPair(); }
   if (!r.ok) throw Object.assign(new Error(j.error || T('Fehler am PC')), { known: true });
@@ -1072,8 +1087,10 @@ function press(it) {
   const steps = it.action.type === 'macro' ? it.action.steps : [it.action], has = (id) => steps.some((a) => a.type === 'cmd' && a.id === id);
   const live = !!(state && state.sw && state.sw.dcstream === 1), game = (state && state.game) || '', run = () => { say(stockName(it) + ' …'); send('press', { id: it.id }); };
   if (isStream(it) && !(state && state.sw && state.sw.dcstream === 1)) return openShare();
+  if (it.action.type === 'cmd' && PICKS.includes(it.action.id)) return openVoice(it.action.id === 'dcchannel');
+  if (it.action.type === 'cmd' && has('dcleave')) return leaveVoice();
   if (it.action.type === 'cmd' && has('closegame') && !game) return say(T('Es läuft kein erkanntes Spiel.'));
-  const ends = [has('closegame') && game, has('dcstream') && live && T('deinen Discord-Stream')].filter(Boolean);
+  const ends = [has('closegame') && game, (has('dcstream') || has('dcleave')) && live && T('deinen Discord-Stream')].filter(Boolean);
   if (!ends.length) return run();
   // „stop“ statt umschalten: Ist der Stream inzwischen aus, soll das Ja keinen neuen starten.
   if (isStream(it)) return ask(T('Stream beenden?'), T('Willst du deinen Discord-Stream wirklich beenden?'), () => { say(T('Beendet den Stream …')); send('share', { how: 'stop' }); });
@@ -1082,6 +1099,7 @@ function press(it) {
 // Rückfrage vor allem, was etwas beendet. „Abbrechen“ steht vorne und ist vorausgewählt.
 function ask(title, text, yes) {
   const d = $('sheet');
+  d.classList.remove('wide');
   d.replaceChildren(el('h1', { id: 'sheetTitle' }, title), el('p', {}, text), el('div', { className: 'two' },
     el('button', { type: 'button', className: 'btn', onclick: () => d.close() }, T('Abbrechen')),
     el('button', { type: 'button', className: 'btn stop', onclick: () => { d.close(); yes(); } }, T('Ja, beenden'))));
@@ -1140,6 +1158,63 @@ async function openShare() {
   d.classList.add('wide');
   openBox(d);
   show(kind);
+}
+
+// ---- Sprachkanal wechseln: erst der Server, dann der Kanal ----
+const streaming = () => !!(state && state.sw && state.sw.dcstream === 1);
+function leaveVoice() {
+  const run = () => { say(T('Trennt die Verbindung …')); send('voice', { how: 'leave' }); };
+  if (streaming()) ask(T('Verbindung trennen?'), T('Damit beendest du auch deinen Discord-Stream.'), run); else run();
+}
+async function openVoice(here) {
+  if (choosing) return;
+  choosing = true; say(T('Lädt die Auswahl …'));
+  let j;
+  try { j = await api(here ? 'voice/here' : 'voice'); } catch (e) { return fail(e); } finally { choosing = false; }
+  say('');
+  const d = $('sheet'), err = el('p', { role: 'status' }), list = el('div', { className: 'share rooms' }), title = el('h1', { id: 'sheetTitle' }), bar = el('div', { className: 'bar' }), urls = [];
+  let wait = false, round = 0;
+  async function busy(tile, text, work) {
+    if (wait) return;
+    wait = true; err.textContent = text; d.classList.add('wait');
+    if (tile) tile.classList.add('busy');
+    try { await work(); } catch (e) { err.textContent = e.known ? e.message : T('Der PC antwortet nicht.'); }
+    wait = false; d.classList.remove('wait');
+    if (tile) tile.classList.remove('busy');
+  }
+  const join = (c, x) => busy(x, T('Wechselt zu ') + c.name + ' …', async () => { const r = await api('voice', { how: 'join', id: c.id, swap: streaming() }); if (d.contains(list)) d.close(); say(r.msg); tick(); });
+  // Ein Wechsel beendet den Stream, deshalb kommt dann erst die Frage. Danach geht es ohne Auswahl weiter.
+  const pick = (c, x) => (streaming() ? ask(T('Kanal wechseln?'), T('Damit beendest du auch deinen Discord-Stream.'), () => { say(T('Wechselt zu ') + c.name + ' …'); send('voice', { how: 'join', id: c.id, swap: true }); }) : join(c, x));
+  const open = (id, x) => busy(x, T('Lädt die Kanäle …'), async () => { const n = await api(id ? 'voice/' + id : 'voice'); if (d.contains(list)) show(n); });
+  function show(n) {
+    const mine = ++round, rooms = n.channels;
+    err.textContent = '';
+    title.textContent = rooms ? n.server.name : T('Welcher Server?');
+    const tiles = (rooms || n.servers).map((c) => {
+      const on = c.id === (rooms ? n.current : n.here), full = rooms && c.limit > 0 && c.people.length >= c.limit;
+      const sub = !rooms ? '' : c.people.length ? c.people.join(', ') : T('Niemand da');
+      const mark = el('span', { className: 'mark' }, rooms ? icon(c.stage ? 'users' : 'vol') : el('span', { className: 'let' }, [...c.name.trim()][0] || '?'));
+      const x = el('button', { type: 'button', onclick: () => (!rooms ? open(c.id, x) : on ? d.close() : pick(c, x)) }, mark, el('span', { className: 'txt' }, el('span', {}, c.name), rooms ? el('small', {}, sub) : on ? el('small', {}, T('Hier bist du gerade')) : null),
+        rooms && (c.people.length || c.limit) ? el('i', {}, c.limit ? c.people.length + '/' + c.limit : String(c.people.length)) : null);
+      if (on) x.setAttribute('aria-current', 'true');
+      if (full && !on) x.classList.add('full');
+      return { c, x, mark };
+    });
+    list.replaceChildren(...(tiles.length ? tiles.map((t) => t.x) : [el('p', {}, rooms ? T('Auf diesem Server gibt es keinen Sprachkanal für dich.') : T('Du bist auf keinem Server.'))]));
+    list.scrollTop = 0;
+    bar.replaceChildren(...[err, n.current ? el('button', { type: 'button', className: 'btn', onclick: () => { if (!wait) { d.close(); leaveVoice(); } } }, T('Verbindung trennen')) : null, rooms ? el('button', { type: 'button', className: 'btn', onclick: () => open('') }, T('Anderer Server')) : null].filter(Boolean));
+    if (rooms) return;
+    for (const t of tiles) if (t.c.icon) fetch('/api/voice/icon/' + t.c.id, { headers: auth() }).then((r) => (r.ok ? r.blob() : null)).then((b) => {
+      if (!b || mine !== round || !d.open) return;
+      const u = URL.createObjectURL(b); urls.push(u);
+      t.mark.replaceChildren(el('img', { alt: '', src: u }));
+    }).catch(() => {});
+  }
+  d.replaceChildren(el('header', {}, title, el('button', { type: 'button', className: 'btn', style: 'flex:none', onclick: () => d.close() }, T('Abbrechen'))), list, bar);
+  d.addEventListener('close', () => { round++; urls.forEach((u) => URL.revokeObjectURL(u)); d.classList.remove('wide'); }, { once: true });
+  d.classList.add('wide');
+  openBox(d);
+  show(j);
 }
 
 // ---- Vollbild ----
@@ -1339,7 +1414,7 @@ function act(f) {
 }
 const full = () => { say(T('Dafür ist nicht genug Platz. Entferne zuerst ein Widget.'), true); return null; };
 if (BARE) Object.assign(deck, {
-  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, WIDGETS, TYPE_ICON, tile, cropper, isSwitch, sizeOf, name: stockName, volName, volPick, volRows },
+  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, WIDGETS, TYPE_ICON, tile, cropper, isSwitch, sizeOf, name: stockName, volName, volPick, volRows },
   now() {
     const l = current(), it = l && sel.length ? at(sel[0]) : null;
     return l ? { layout: l, item: it || null, span: it ? it[geo().span] || '1' : '', moving: moving >= 0, state } : null;
@@ -1627,7 +1702,7 @@ async function openSheet(old) {
     if (f.type === 'folder') return Object.entries(FOLDERS).map(([id, label]) => ({ type: 'folder', id, label }));
     if (f.type === 'cmd') return Object.entries(CMDS).map(([id, c]) => ({ type: 'cmd', id, label: c[0], short: c[2] }));
     const out = f.steps.slice(), add = (x) => { if (!out.some((y) => same(x, y))) out.push(x); };
-    layouts.forEach((l) => l.items.forEach((it) => { if (it.kind === 'key' && it.action.type !== 'macro') add({ ...it.action, label: stockName(it) }); }));
+    layouts.forEach((l) => l.items.forEach((it) => { if (it.kind === 'key' && it.action.type !== 'macro' && !PICKS.includes(it.action.id)) add({ ...it.action, label: stockName(it) }); }));
     library.apps.forEach((x) => add({ type: 'app', id: x.id, label: x.name }));
     return out;
   }

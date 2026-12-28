@@ -790,7 +790,7 @@ async function openPicker(old) {
     }
     if (st.cat === 'widget') return list.replaceChildren(h('div', { c: 'wids' }, Object.keys(k.WIDGETS).map(wid)));
     if (st.cat === 'macro') {
-      const src = Object.entries(LIB).flatMap(([c, a]) => a.map((x) => [c, x]));
+      const src = Object.entries(LIB).flatMap(([c, a]) => a.filter((x) => !k.PICKS.includes(x.id)).map((x) => [c, x]));
       st.steps.forEach((s) => { if (!src.some(([, x]) => same(s, x))) src.unshift([catOf(s), { ...s, label: s.label || s.id, icon: k.TYPE_ICON[s.type] || 'app' }]); });
       const n = st.steps.length;
       list.replaceChildren(h('p', { c: 'dim small', s: 'padding:0 10px 6px' }, T('Klick an, was nacheinander passieren soll. Bis zu zehn Schritte.')), ...src.map(([c, x]) => {
@@ -891,7 +891,7 @@ const dcForm = h('form', { c: 'body', s: 'padding:4px 16px 18px;flex:none', onsu
   h('p', { c: 'dim small' }, T('Beides bleibt verschlüsselt auf diesem PC und geht nur an Discord. Gib das Client Secret niemandem weiter.')), h('button', { c: 'btn pri' }, T('Verbinden')));
 function discordCard() {
   const d = adm.discord, bad = ['login', 'error'].includes(d.status);
-  const text = { off: T('Mikro, Sound und Bildschirm-Stream per Taste schalten.'), closed: T('Discord ist nicht geöffnet. Sobald du es startest, verbindet sich AirDeck.'), wait: T('Verbindet sich mit Discord …'), on: T('Verbunden') + (d.user ? T(' als ') + d.user : '') + (d.share ? '.' : T('. Streamen erlaubt Discord gerade nicht.')) };
+  const text = { off: T('Mikro, Sound, Bildschirm-Stream und Sprachkanal per Taste.'), closed: T('Discord ist nicht geöffnet. Sobald du es startest, verbindet sich AirDeck.'), wait: T('Verbindet sich mit Discord …'), on: T('Verbunden') + (d.user ? T(' als ') + d.user : '') + (d.share ? '.' : T('. Streamen erlaubt Discord gerade nicht.')) };
   return h('div', { c: 'card' }, line('Discord', [d.known && h('i', { c: 'dot' + (d.status === 'on' ? '' : bad ? ' bad' : ' off'), s: 'display:inline-block;margin-right:7px' }), text[d.status] || d.note],
     bad && d.known && btn(T('Verbinden'), '', () => run(() => api('admin/discord', { connect: true })), 'pri'), d.known && btn(T('Trennen'), '', () => run(() => api('admin/discord', { off: true }), T('Discord ist getrennt.'))),
     (!d.known || bad) && btn(dcOpen ? T('Schließen') : T('Einrichten'), '', () => { dcOpen = !dcOpen; drawPage(true); }, !d.known && !dcOpen ? 'pri' : '')), (!d.known || bad) && dcOpen && dcForm);

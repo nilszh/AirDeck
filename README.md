@@ -46,7 +46,7 @@ If you close the window, AirDeck keeps running next to the clock. To quit, right
 - **Sequences:** one button runs up to ten steps in a row.
 - **Layouts:** up to eight, each with several profiles. On request, they switch automatically, for example when a game is running or a certain program is in front.
 - **Widgets:** time, music, PC load, volume, and GIFs. Each volume control can have its own target: the default device, all output devices, single ones such as the game and voice outputs of a headset, or just certain programs. Graphics card values are only available with NVIDIA.
-- **Discord:** toggle microphone and sound, and stream your screen. This needs your own free Discord app once, and AirDeck guides you through it.
+- **Discord:** toggle microphone and sound, stream your screen, switch the voice channel or server, and disconnect. This needs your own free Discord app once, and AirDeck guides you through it.
 - **Appearance:** your own colors, pictures, and GIFs, for the whole deck or single buttons. Move, zoom, and rotate them until they fit. Portrait and landscape each have their own arrangement and crop.
 - **Safety prompt:** AirDeck asks before a button ends a game or a stream.
 - **Editing:** click a button in the preview on the PC and change it next to it, or edit right on the phone. Right-click a button to copy, paste, or delete it, or use **Ctrl + C**, **Ctrl + V**, and **Del**. This also works between layouts.

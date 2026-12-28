@@ -18,8 +18,8 @@ static class Discord
     class RpcError : Bad { public RpcError(string m) : base(m) { } }
     class Dead : Exception { public Dead(string m) : base(m) { } } // Anmeldung gilt nicht mehr
 
-    static string PipeName { get { return Paths.Test == "" ? "discord-ipc-" : "handydeck-test-ipc-"; } }
-    static string TokenUrl { get { return Paths.Test == "" ? "https://discord.com/api/oauth2/token" : "http://localhost:8767/token/"; } }
+    static string PipeName { get { return !Paths.FakeDiscord ? "discord-ipc-" : "handydeck-test-ipc-"; } }
+    static string TokenUrl { get { return !Paths.FakeDiscord ? "https://discord.com/api/oauth2/token" : "http://localhost:8767/token/"; } }
     const string Redirect = "http://localhost";
     static readonly string[] Voice = { "rpc", "rpc.voice.read", "rpc.voice.write" }, Share = { "rpc.screenshare.read", "rpc.screenshare.write" };
 
@@ -82,6 +82,8 @@ static class Discord
     public static string Press(string what)
     {
         if (what == "dcstream") return Show("toggle", "", false);
+        if (what == "dcleave") return Leave();
+        if (what == "dcchannel" || what == "dcserver") throw new Bad(Lang.T("Hier musst du etwas auswählen. Das geht nur mit einer eigenen Taste, nicht in einem Ablauf."));
         lock (pressing)
         {
             NeedOn();
@@ -214,6 +216,131 @@ static class Discord
         throw new Bad(Lang.T("Das hat in Discord nicht geklappt. Klick am PC in Discord auf „") + s.Name + Lang.T("“."));
     }
 
+    // ---- Sprachkanal wechseln und verlassen ----
+    static readonly object choosing = new object();
+    static readonly Dictionary<string, D> servers = new Dictionary<string, D>();         // zuletzt gezeigt, nur das darf ein Gerät öffnen
+    static readonly Dictionary<string, string> rooms = new Dictionary<string, string>(); // Kanal und sein Name
+    static readonly Dictionary<string, Blob> icons = new Dictionary<string, Blob>();
+    static string lastServer = "";
+
+    static D Call() { return Ask("GET_SELECTED_VOICE_CHANNEL", new D(), null, 6000); }
+
+    public static D Servers()
+    {
+        NeedOn();
+        var now = Call();
+        var list = new List<object>();
+        lock (choosing)
+        {
+            servers.Clear();
+            foreach (var o in J.A(Ask("GET_GUILDS", new D(), null, 8000), "guilds"))
+            {
+                var g = o as D;
+                if (J.S(g, "id") == "") continue;
+                servers[J.S(g, "id")] = g;
+                list.Add(J.New("id", J.S(g, "id"), "name", J.S(g, "name"), "icon", J.S(g, "icon_url") != ""));
+            }
+        }
+        return J.New("servers", list, "here", J.S(now, "guild_id"), "current", J.S(now, "id"));
+    }
+
+    // Kanäle des Servers, auf dem man gerade spricht oder zuletzt war. Gibt es keinen, kommt die Liste der Server.
+    public static D Here()
+    {
+        var all = Servers();
+        string id = J.S(all, "here") != "" ? J.S(all, "here") : lastServer;
+        lock (choosing) if (!servers.ContainsKey(id)) return all;
+        return Channels(id);
+    }
+
+    public static D Channels(string id)
+    {
+        NeedOn();
+        D server;
+        lock (choosing) if (!servers.TryGetValue(id, out server)) throw new Bad(Lang.T("Diese Auswahl ist veraltet. Öffne sie nochmal."));
+        var now = Call();
+        var found = new List<D>();
+        var until = DateTime.UtcNow.AddSeconds(4);
+        foreach (var o in J.A(Ask("GET_CHANNELS", J.New("guild_id", id), null, 8000), "channels"))
+        {
+            var c = o as D;
+            int type = J.I(c, "type");
+            if (type != 2 && type != 13) continue; // Sprachkanal und Bühne
+            var people = new List<object>();
+            D more = null;
+            // Wer drin ist, steht nur beim einzelnen Kanal. Dauert das zu lange, fehlt nur diese Angabe.
+            if (DateTime.UtcNow < until) try { more = Ask("GET_CHANNEL", J.New("channel_id", J.S(c, "id")), null, 1500); } catch (RpcError) { }
+            foreach (var v in J.A(more, "voice_states"))
+            {
+                var u = J.O(v as D, "user");
+                string nick = J.S(v as D, "nick");
+                people.Add(nick != "" ? nick : J.S(u, "global_name") != "" ? J.S(u, "global_name") : J.S(u, "username"));
+            }
+            found.Add(J.New("id", J.S(c, "id"), "name", J.S(c, "name"), "stage", type == 13, "people", people, "limit", more == null ? 0 : J.I(more, "user_limit"), "at", more == null ? int.MaxValue : J.I(more, "position"), "n", found.Count));
+        }
+        found.Sort(delegate(D a, D b) { int d = ((int)a["at"]).CompareTo((int)b["at"]); return d != 0 ? d : ((int)a["n"]).CompareTo((int)b["n"]); });
+        lock (choosing) foreach (var c in found) rooms[J.S(c, "id")] = J.S(c, "name");
+        lastServer = id;
+        return J.New("server", J.New("id", id, "name", J.S(server, "name")), "channels", found, "current", J.S(now, "id"));
+    }
+
+    public static string Join(string id, bool swap)
+    {
+        string name;
+        lock (choosing) if (!rooms.TryGetValue(id, out name)) throw new Bad(Lang.T("Diese Auswahl ist veraltet. Öffne sie nochmal."));
+        lock (pressing)
+        {
+            NeedOn();
+            var now = Call();
+            if (J.S(now, "id") == id) return Lang.T("Du bist schon in ") + name;
+            if (share == 1 && !swap) throw new Bad(Lang.T("Du streamst gerade. Beim Wechseln endet der Stream."));
+            var args = J.New("channel_id", id, "timeout", 10);
+            if (now != null) args["force"] = true; // Discord verlangt das, wenn man schon in einem Kanal ist
+            try { now = Ask("SELECT_VOICE_CHANNEL", args, null, 12000); }
+            catch (RpcError e) { throw new Bad(Lang.T("Discord lässt dich nicht in diesen Kanal: ") + e.Message); }
+            return Lang.T("Verbunden mit ") + name;
+        }
+    }
+
+    public static string Leave()
+    {
+        lock (pressing)
+        {
+            NeedOn();
+            if (Call() == null) return Lang.T("Du bist in keinem Sprachkanal");
+            Ask("SELECT_VOICE_CHANNEL", J.New("channel_id", null), null, 8000);
+            return Lang.T("Verbindung getrennt");
+        }
+    }
+
+    // Lädt der PC, damit das Handy nichts direkt aus dem Internet holt. Nur von Discords eigener Adresse.
+    public static Blob ServerIcon(string id)
+    {
+        D g; Uri u; Blob b;
+        lock (choosing) if (!servers.TryGetValue(id, out g)) return null;
+        string at = J.S(g, "icon_url");
+        if (!Uri.TryCreate(at, UriKind.Absolute, out u) || u.Scheme != "https" || u.Host != "cdn.discordapp.com") return null;
+        lock (icons) if (icons.TryGetValue(at, out b)) return b;
+        try
+        {
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
+            var q = (HttpWebRequest)WebRequest.Create(u);
+            q.UserAgent = "AirDeck"; q.Timeout = q.ReadWriteTimeout = 6000; q.AllowAutoRedirect = false;
+            using (var a = (HttpWebResponse)q.GetResponse())
+            using (var s = a.GetResponseStream())
+            using (var m = new MemoryStream())
+            {
+                var part = new byte[16384];
+                for (int n; (n = s.Read(part, 0, part.Length)) > 0; ) { m.Write(part, 0, n); if (m.Length > 2 << 20) return null; }
+                if (a.StatusCode != HttpStatusCode.OK || !a.ContentType.StartsWith("image/") || a.ContentType.Contains("svg")) return null;
+                b = new Blob { Data = m.ToArray(), Type = a.ContentType };
+            }
+        }
+        catch (Exception e) { Log.Write("Discord, Serverbild: " + e.Message); return null; }
+        lock (icons) icons[at] = b;
+        return b;
+    }
+
     static void TakeVoice(D v)
     {
         if (v == null) return;
@@ -247,6 +374,7 @@ static class Discord
     static void Drop()
     {
         mute = deaf = share = -1; canShare = false;
+        lock (choosing) { servers.Clear(); rooms.Clear(); }
         var p = pipe; pipe = null;
         if (p != null) try { p.Dispose(); } catch { }
         lock (open) { foreach (var r in open.Values) r.Done.Set(); open.Clear(); }

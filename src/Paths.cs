@@ -11,6 +11,7 @@ static class Paths
     public const string Version = "1.21.0";
     public static bool Portable;
     public static bool Lan; // --lan: Auch der Testbetrieb ist im Heimnetz erreichbar, sonst nur auf diesem PC.
+    public static bool FakeDiscord; // Der Testbetrieb spricht mit einem nachgebauten Discord, mit --discord mit dem echten.
     public static string Test = "", Name = "AirDeck", App, Data, Cache, StartMenu, Desktop;
     // Bis 1.15.1 hieß das Programm Handy-Deck. Das Setup zieht solche Installationen um.
     public static string OldName = "Handy-Deck", OldApp, OldData, OldCache;
@@ -21,13 +22,16 @@ static class Paths
 
     public static void Init(string[] args)
     {
+        bool realDiscord = false;
         foreach (var a in args)
         {
             if (a.StartsWith("--test=")) { Test = Path.GetFullPath(a.Substring(7)); Name = "AirDeck Test"; OldName = "Handy-Deck Test"; Port = 8766; }
             if (a == "--lan") Lan = true;
+            if (a == "--discord") realDiscord = true;
             if (a.StartsWith("--port=")) int.TryParse(a.Substring(7), out Port);
         }
         bool t = Test != "";
+        FakeDiscord = t && !realDiscord;
         App = t ? Path.Combine(Test, "programm") : In(Environment.SpecialFolder.LocalApplicationData, @"Programs\AirDeck");
         Data = t ? Path.Combine(Test, "daten") : In(Environment.SpecialFolder.ApplicationData, "AirDeck");
         Cache = t ? Path.Combine(Test, "fenster") : In(Environment.SpecialFolder.LocalApplicationData, @"AirDeck\Fenster");
@@ -42,7 +46,7 @@ static class Paths
         if (Portable) { Data = here; Cache = Path.Combine(here, "fenster"); }
     }
 
-    public static string TestArg { get { return Test == "" ? "" : " \"--test=" + Test + "\"" + (Port == 8766 ? "" : " --port=" + Port) + (Lan ? " --lan" : ""); } }
+    public static string TestArg { get { return Test == "" ? "" : " \"--test=" + Test + "\"" + (Port == 8766 ? "" : " --port=" + Port) + (Lan ? " --lan" : "") + (FakeDiscord ? "" : " --discord"); } }
     public static string UninstallKey { get { return Uninstalls + Name; } }
     public const string Uninstalls = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";

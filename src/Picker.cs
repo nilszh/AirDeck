@@ -27,10 +27,10 @@ static class Picker
     {
         var pids = new HashSet<int>();
         foreach (var p in Process.GetProcesses())
-            using (p) if (Paths.Test == "" ? p.ProcessName.StartsWith("Discord") : p.ProcessName == "msedge" && p.MainWindowTitle.StartsWith("Testauswahl")) pids.Add(p.Id);
+            using (p) if (!Paths.FakeDiscord ? p.ProcessName.StartsWith("Discord") : p.ProcessName == "msedge" && p.MainWindowTitle.StartsWith("Testauswahl")) pids.Add(p.Id);
         var l = new List<AutomationElement>();
         foreach (AutomationElement w in AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition))
-            try { if (pids.Contains(w.Current.ProcessId) && (Paths.Test == "" || w.Current.Name.StartsWith("Testauswahl"))) l.Add(w); } catch (ElementNotAvailableException) { }
+            try { if (pids.Contains(w.Current.ProcessId) && (!Paths.FakeDiscord || w.Current.Name.StartsWith("Testauswahl"))) l.Add(w); } catch (ElementNotAvailableException) { }
         return l;
     }
 

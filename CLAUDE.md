@@ -31,7 +31,7 @@ Die Update-Suche im Programm liest `version.json` und lädt `AirDeck-Setup.exe` 
 ## Bauen und testen
 
 - `.\build.cmd` baut in den Ordner `fertig` und braucht keine zusätzliche Software. Der Compiler von .NET Framework 4.8 kennt nur C# 5, also kein `$"…"`, `?.` oder `nameof`.
-- Immer mit eigenem Datenordner testen, nie mit der echten Installation: `.\fertig\AirDeck.exe "--test=C:\Pfad\zum\Testordner"`. Der Testbetrieb nutzt Port 8766 statt 8765. Im Testbetrieb ist AirDeck nur auf diesem PC erreichbar, für ein echtes Handy zusätzlich `--lan` angeben. Weitere Optionen: `--port=`, `--no-open` und `--feed=` für eine eigene Update-Quelle.
+- Immer mit eigenem Datenordner testen, nie mit der echten Installation: `.\fertig\AirDeck.exe "--test=C:\Pfad\zum\Testordner"`. Der Testbetrieb nutzt Port 8766 statt 8765. Im Testbetrieb ist AirDeck nur auf diesem PC erreichbar, für ein echtes Handy zusätzlich `--lan` angeben. Weitere Optionen: `--port=`, `--no-open`, `--feed=` für eine eigene Update-Quelle und `--discord` für das echte Discord statt eines nachgebauten.
 - Änderungen an `web/app.html` und `web/pc.html` in Hoch- und Querformat und in Handybreite (375 Pixel) ansehen.
 
 ## Sprache

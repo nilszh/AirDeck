@@ -33,7 +33,7 @@ static class Config
     static readonly object gate = new object();
     static D data;
     static readonly string[] Folders = { "desktop", "docs", "downloads", "pictures", "videos" };
-    static readonly string[] Cmds = { "lock", "mic", "prev", "play", "next", "volup", "voldown", "volmute", "lastgame", "closegame", "dcmic", "dcsound", "dcstream" };
+    static readonly string[] Cmds = { "lock", "mic", "prev", "play", "next", "volup", "voldown", "volmute", "lastgame", "closegame", "dcmic", "dcsound", "dcstream", "dcchannel", "dcserver", "dcleave" };
     static readonly string[] Widgets = { "clock", "music", "perf", "volume", "gif" };
 
     public static string Json(object o) { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(o); }
