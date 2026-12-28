@@ -13,11 +13,13 @@ function translatePage() {
   }
   for (const a of ['title', 'aria-label', 'placeholder']) document.querySelectorAll('[' + a + ']').forEach((e) => e.setAttribute(a, T(e.getAttribute(a))));
 }
-// Tasten für Befehle und Ordner, die noch ihren vorgeschlagenen Namen tragen, zeigen ihn in der gewählten Sprache. Eigene Namen bleiben.
-const STOCK = ['Mikro', 'Letztes Spiel', 'Letztes Spiel starten', 'PC sperren', 'Spiel beenden', 'Wiedergabe / Pause', 'Voriger Titel', 'Nächster Titel', 'Lauter', 'Leiser', 'DC Mikro', 'DC Kanal', 'DC Trennen', 'Lautsprecher', 'Mikrofon', 'Dokumente', 'Bilder'];
+// Tasten für Befehle und Ordner, die noch den für sie vorgeschlagenen Namen tragen, zeigen ihn in der gewählten Sprache.
+// Selbst eingetippte Namen („named“) bleiben immer, auch wenn sie wie ein Vorschlag lauten.
+const STOCK = { mic: ['Mikro'], lastgame: ['Letztes Spiel', 'Letztes Spiel starten'], lock: ['PC sperren'], closegame: ['Spiel beenden'], play: ['Wiedergabe / Pause'], prev: ['Voriger Titel'], next: ['Nächster Titel'], volup: ['Lauter'], voldown: ['Leiser'],
+  dcmic: ['DC Mikro'], dcchannel: ['DC Kanal'], dcleave: ['DC Trennen'], audioout: ['Lautsprecher'], audioin: ['Mikrofon'], docs: ['Dokumente'], pictures: ['Bilder'] };
 function stockName(it) {
-  if (!it.action || !['cmd', 'folder'].includes(it.action.type)) return it.name;
-  const de = STOCK.find((s) => s === it.name || WORDS[s] === it.name);
+  if (it.named || !it.action || !['cmd', 'folder'].includes(it.action.type)) return it.name;
+  const de = (STOCK[it.action.id] || []).find((s) => s === it.name || WORDS[s] === it.name);
   return de ? T(de) : it.name;
 }
 const WORDS = {

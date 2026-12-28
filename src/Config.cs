@@ -86,6 +86,9 @@ static class Config
     }
     public static void SetLang(bool en) { lock (gate) { Lang.En = en; data["lang"] = Lang.Code; StockNames(); Save(); } }
 
+    // Diesen Namen hat jemand selbst vergeben, er wird nie übersetzt
+    static bool Named(D d) { return J.S(d, "named") == "True"; }
+
     // Mitgelieferte Namen folgen der Sprache: das Layout „Alltag“ und das erste Profil „Standard“. Selbst vergebene Namen bleiben.
     static void StockNames()
     {
@@ -101,6 +104,7 @@ static class Config
 
     static bool StockName(D d, string de, string en)
     {
+        if (Named(d)) return false;
         string now = J.S(d, "name"), want = Lang.En ? en : de;
         if (now == want || now != de && now != en) return false;
         d["name"] = want;
@@ -254,13 +258,14 @@ static class Config
             {
                 D n = how == "copy" ? CopyProfile(p, J.S(p, "id") == J.S(l, "profile") ? l : p, name == "" ? Cut(J.S(p, "name"), 18) + " 2" : name)
                     : J.New("id", NewId(), "name", name == "" ? Lang.T("Profil ") + (all.Count + 1) : name, "items", new object[0], "look", Look(null));
+                if (name != "") n["named"] = true;
                 if (how == "add" && l.ContainsKey("cols")) { n["cols"] = l["cols"]; n["rows"] = l["rows"]; }
                 all.Insert(how == "copy" ? all.IndexOf(p) + 1 : all.Count, n);
                 l["profiles"] = all.ToArray();
                 Activate(l, n); // gleich zeigen, damit man es einrichten kann
                 made = J.S(n, "id");
             }
-            else if (how == "name") { if (name == "") throw new Bad(Lang.T("Ein Profil braucht einen Namen.")); p["name"] = name; }
+            else if (how == "name") { if (name == "") throw new Bad(Lang.T("Ein Profil braucht einen Namen.")); p["name"] = name; p["named"] = true; }
             else if (how == "icon") p["icon"] = J.S(b, "data") == "" ? "" : Pictures.Add(J.S(b, "data")); // leer = Icon entfernen
             else if (how == "move")
             {
@@ -395,6 +400,7 @@ static class Config
         if (name == "") throw new Bad(Lang.T("Die Taste braucht einen Namen."));
         if (!System.Text.RegularExpressions.Regex.IsMatch(color, "^#[0-9A-Fa-f]{6}$")) color = "#434A54";
         var c = J.New("id", Guid.NewGuid().ToString("N"), "kind", "key", "name", name, "color", color, "icon", Cut(J.S(k, "icon"), 12), "action", CleanAction(J.O(k, "action"), had, false));
+        if (Named(k)) c["named"] = true;
         OwnBack(c, k);
         // Eigenes Symbol: Name eines eingebauten oder die Nummer eines Bildes, das am PC hochgeladen wurde
         string own = J.S(k, "own");
@@ -577,12 +583,14 @@ static class Config
                 if (old == null) foreach (D o in J.A(data, "layouts")) if (J.S(o, "id") == J.S(l, "from")) { old = o; copy = true; }
                 if (old != null)
                 {
+                    if (!copy && (Named(old) || J.S(old, "name") != name)) done["named"] = true;
                     done["profile"] = J.S(old, "profile");
                     done["profiles"] = !copy ? J.A(old, "profiles") : Array.ConvertAll<object, object>(J.A(old, "profiles"), delegate(object o)
                     {
                         var p = (D)o;
                         bool now = J.S(p, "id") == J.S(old, "profile");
                         var c = now ? J.New("id", NewId(), "name", J.S(p, "name"), "icon", J.S(p, "icon")) : CopyProfile(p, p, J.S(p, "name"));
+                        if (Named(p)) c["named"] = true;
                         if (now) done["profile"] = J.S(c, "id");
                         return c;
                     });

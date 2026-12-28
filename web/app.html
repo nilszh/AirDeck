@@ -1949,10 +1949,10 @@ function drawFoot() {
 
 async function openSheet(old) {
   const slot = sel[0], home = current().id, a = old ? old.action : { type: 'app', id: '' };
-  const f = { type: a.type, id: a.id || '', label: a.label || '', steps: (a.steps || []).slice(), name: old ? stockName(old) : '', color: old ? old.color : COLORS.Blau, icon: old ? old.icon : '', q: '', auto: !old, size: old ? sizeOf(old) : '1' };
+  const f = { type: a.type, id: a.id || '', label: a.label || '', steps: (a.steps || []).slice(), name: old ? stockName(old) : '', named: !!(old && old.named), color: old ? old.color : COLORS.Blau, icon: old ? old.icon : '', q: '', auto: !old, size: old ? sizeOf(old) : '1' };
   if (!library) try { library = await api('library'); } catch (e) { return fail(e); }
   const d = $('sheet'), err = el('p', { role: 'status', className: '' }), list = el('div', { className: 'list' });
-  const name = el('input', { type: 'text', value: f.name, maxLength: 24, oninput: () => { f.name = name.value; f.auto = false; } });
+  const name = el('input', { type: 'text', value: f.name, maxLength: 24, oninput: () => { f.name = name.value; f.named = true; f.auto = false; } });
   const search = el('input', { type: 'search', placeholder: T('Suchen'), ariaLabel: T('Suchen'), oninput: () => { f.q = search.value.toLowerCase(); fill(); } });
   const url = el('input', { type: 'url', placeholder: 'https://', value: f.type === 'url' ? f.id : '', oninput: () => { f.id = url.value.trim(); fill(); } });
   const urlBox = el('label', {}, T('Adresse'), url), types = el('div', { className: 'types' }), cols = el('div', { className: 'cols', role: 'group', 'aria-label': T('Farbe') });
@@ -2005,7 +2005,7 @@ async function openSheet(old) {
     if (f.type === 'url' && f.id && !/^https?:\/\//i.test(f.id)) f.id = 'https://' + f.id;
     const bad = !f.name.trim() ? T('Gib der Taste einen Namen.') : f.type === 'macro' ? (f.steps.length ? '' : T('Wähle mindestens einen Schritt.')) : f.id ? '' : f.type === 'url' ? T('Gib eine Adresse ein.') : T('Wähle etwas aus der Liste.');
     if (bad) { err.textContent = bad; return; }
-    const it = { span: "1", wspan: "1", ...(old && { slot: old.slot, wide: old.wide, span: old.span, wspan: old.wspan, under: old.under, ...(old.bg && { bg: old.bg }), ...(old.own && f.type === a.type && f.id === (a.id || '') && { own: old.own }) }), [geo().pos]: slot, kind: "key", name: f.name.trim(), color: f.color, icon: f.icon || (f.type === 'cmd' ? (CMDS[f.id] || ['', isSound(f) ? (f.id[3] === 'o' ? 'speaker' : 'desk') : 'room'])[1] : TYPE_ICON[f.type]), action: f.type === 'macro' ? { type: 'macro', steps: f.steps } : { type: f.type, id: f.id, label: f.label || f.name } };
+    const it = { span: "1", wspan: "1", ...(old && { slot: old.slot, wide: old.wide, span: old.span, wspan: old.wspan, under: old.under, ...(old.bg && { bg: old.bg }), ...(old.own && f.type === a.type && f.id === (a.id || '') && { own: old.own }) }), [geo().pos]: slot, kind: "key", name: f.name.trim(), ...(f.named && { named: true }), color: f.color, icon: f.icon || (f.type === 'cmd' ? (CMDS[f.id] || ['', isSound(f) ? (f.id[3] === 'o' ? 'speaker' : 'desk') : 'room'])[1] : TYPE_ICON[f.type]), action: f.type === 'macro' ? { type: 'macro', steps: f.steps } : { type: f.type, id: f.id, label: f.label || f.name } };
     const l = layouts.find((x) => x.id === home); // Auto kann inzwischen umgeschaltet haben
     const undo = l.items, was = mode;
     l.items = undo.filter((x) => x !== old); l.items.push(it);

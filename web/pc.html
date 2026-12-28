@@ -804,7 +804,7 @@ function batForm(k, i, set) {
 // Taste oder Widget ausgewählt
 function itemForm(d, { item: i, span, layout: l }) {
   const k = d.kit, key = i.kind === 'key', b = { ...NONE(), ...i.bg }, pic = { crop: i.crop, fx: i.fx }, title = key ? k.name(i) : k.WIDGETS[i.widget], set = (x) => act((y) => y.set(x));
-  const name = key && h('input', { type: 'text', value: title, maxLength: 24, 'aria-label': T('Name der Taste'), onkeydown: enterSaves, onchange: () => { const v = name.value.trim(); if (!v) { name.value = title; return say(T('Die Taste braucht einen Namen.')); } set({ name: v }); } });
+  const name = key && h('input', { type: 'text', value: title, maxLength: 24, 'aria-label': T('Name der Taste'), onkeydown: enterSaves, onchange: () => { const v = name.value.trim(); if (!v) { name.value = title; return say(T('Die Taste braucht einen Namen.')); } set({ name: v, named: true }); } });
   const under = (i.under || []).filter(Boolean), turn = (save) => { const x = { crop: pic.crop, fx: pic.fx }; if (save) set(x); else peek((y) => y.peek(x)); };
   let cut = null;
   return h('div', { c: 'form' },
