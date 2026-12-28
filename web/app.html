@@ -1139,7 +1139,7 @@ function setBack(e, p, box, own) {
   const tint = own ? (h) => h : glass; // eine eigens gewählte Farbe bleibt kräftig, auch bei durchsichtigen Knöpfen
   e.classList.remove('bg', 'pic', 'pale', 'spun'); e.style.background = '';
   e.backNow = p;
-  const old = e.querySelector(':scope>.turned'), fx = p && (p.mode === 'media' || p.mode === 'wall') ? filterOf(p.fx) : '', spun = p && (p.mode === 'media' || p.mode === 'wall') && (fx || p.fit !== 'fill' && cropOf(p)[3]);
+  const old = e.querySelector(':scope>.turned'), glassy = !own && $('deck').classList.contains('clear'), fx = p && (p.mode === 'media' || p.mode === 'wall') ? filterOf(p.fx) : '', spun = p && (p.mode === 'media' || p.mode === 'wall') && (fx || glassy || p.fit !== 'fill' && cropOf(p)[3]);
   if (old && !spun) old.remove();
   if (!p || p.mode === 'none') return;
   if (p.mode === 'solid' || p.mode === 'grad') {
@@ -1150,11 +1150,11 @@ function setBack(e, p, box, own) {
   }
   const done = (f) => (x) => { if (e.backNow !== p) return; e.classList.add('bg', 'pic'); e.style.background = shade(p) + f(x); };
   const less = cropOf(p)[2] < 100 && p.fit !== 'fill' ? ' ' + tint('#1D2024') : ''; // neben einem verkleinerten Bild bleibt die Taste zu sehen
-  // Einen gedrehten oder nachträglich gefärbten Hintergrund kennt CSS nicht. Dann liegt das Bild als eigene Ebene hinter dem Inhalt.
+  // Einen gedrehten, nachträglich gefärbten oder durchsichtigen Hintergrund kennt CSS nicht. Dann liegt das Bild als eigene Ebene hinter dem Inhalt.
   if (spun) return dimsOf(p.media, p.fx).then(([u, w, h]) => {
     if (e.backNow !== p) return;
     const wall = p.mode === 'wall' && box, layer = old || el('span', { className: 'turned' }, el('img', { alt: '', draggable: false }), el('i', {})), [img, dark] = layer.children;
-    e.classList.add('bg', 'pic', 'spun'); e.style.background = less.trim();
+    e.classList.add('bg', 'pic', 'spun'); e.style.background = less.trim() || (glassy ? 'transparent' : ''); layer.style.opacity = glassy ? 'var(--key)' : '';
     layer.style.inset = -e.clientTop + 'px'; dark.style.opacity = (p.dim || 0) / 100;
     if (img.src !== u) img.src = u;
     img.style.filter = fx;

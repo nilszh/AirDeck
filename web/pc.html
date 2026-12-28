@@ -725,7 +725,7 @@ function drawInsp(force) {
 // Tempo, Helligkeit und Farben eines Bildes, zum Aufklappen
 let fxOpen = false;
 const fxBox = (p, media, on, near) => h('details', { open: fxOpen, ontoggle: (e) => { fxOpen = e.target.open; } }, h('summary', {}, T('Bild anpassen'), ic('down')), h('div', { c: 'form' }, dk().kit.fxer(p, media, on, near)));
-function ground(key, title, b, modes, on, item) {
+function ground(key, title, b, modes, on, item, more) { // more: weiterer Regler, bei einem Bild direkt unter „Abdunkeln“
   let cut = null;
   const mode = draft[key] || b.mode, set = (k, v) => { b[k] = v; on(true); };
   const color = (k, name) => h('input', { type: 'color', value: b[k], 'aria-label': title + ', ' + name, oninput: (e) => { b[k] = e.target.value; on(false); }, onchange: (e) => set(k, e.target.value) });
@@ -740,7 +740,8 @@ function ground(key, title, b, modes, on, item) {
   pic && [chooser(draft[key] ? '' : b.media, (id) => { delete draft[key]; if (b.media !== id) { delete b.crop; delete b.fx; } b.media = id; set('mode', mode); }),
     !draft[key] && [seg([['cover', T('Füllen')], ['fill', T('Strecken')]], b.fit, (v) => set('fit', v), T('Darstellung')),
       cut = b.fit !== 'fill' && dk().kit.cropper(b, b.media, item, mode === 'wall', on),
-      h('label', {}, h('span', { c: 'val dim small' }, T('Abdunkeln'), pct), h('input', { type: 'range', min: 0, max: 70, step: 5, value: b.dim, oninput: (e) => { b.dim = +e.target.value; pct.textContent = b.dim + ' %'; on(false); }, onchange: () => on(true) })), fxBox(b, b.media, on, cut)]]);
+      h('label', {}, h('span', { c: 'val dim small' }, T('Abdunkeln'), pct), h('input', { type: 'range', min: 0, max: 70, step: 5, value: b.dim, oninput: (e) => { b.dim = +e.target.value; pct.textContent = b.dim + ' %'; on(false); }, onchange: () => on(true) })), more, fxBox(b, b.media, on, cut)]],
+  !(pic && !draft[key]) && more);
 }
 // Nichts ausgewählt: Aussehen des ganzen Layouts
 // Passt nicht mehr alles aufs Deck, entscheidet der Nutzer, was damit passiert.
@@ -771,9 +772,9 @@ function lookForm(d, { layout: l }) {
     group(T('Farbthema'), h('div', { c: 'themes' }, THEMES.map(([n, a, b]) => h('button', { type: 'button', title: n, 'aria-label': n, 'aria-pressed': String(is(a, b)), s: 'background:' + (a ? `linear-gradient(to bottom right,${a},${b})` : '#1D2024'), onclick: () => { Object.assign(k.back, a ? { mode: 'grad', a, b, dir: 'br' } : { mode: 'none' }); on(true); } })))),
     h('details', { open: fine, ontoggle: (e) => { fine = e.target.open; } }, h('summary', {}, T('Feinheiten'), ic('down')), h('div', { c: 'form' },
       ground('back', T('Hintergrund'), k.back, PLAIN, on), ground('gap', T('Zwischen den Tasten'), k.gap, PLAIN, on),
-      ground('keys', T('Hintergrund aller Tasten'), k.keys, [...PLAIN, ['wall', T('Ein Bild über alle Tasten')], ['media', T('Dasselbe Bild in jeder Taste')]], on),
+      ground('keys', T('Hintergrund aller Tasten'), k.keys, [...PLAIN, ['wall', T('Ein Bild über alle Tasten')], ['media', T('Dasselbe Bild in jeder Taste')]], on, undefined,
+        h('label', {}, h('span', { c: 'val dim small' }, T('Tasten durchsichtig'), pct), h('input', { type: 'range', min: 0, max: 70, step: 5, value: k.clear, oninput: (e) => { k.clear = +e.target.value; pct.textContent = k.clear + ' %'; on(false); }, onchange: () => on(true) }))),
       own > 0 && h('div', { c: 'note' }, h('p', {}, own === 1 ? T('1 Taste hat einen eigenen Hintergrund.') : own + T(' Tasten haben einen eigenen Hintergrund.')), h('button', { type: 'button', c: 'link', onclick: () => act((x) => x.plain(id)) }, T('Eigene entfernen'))),
-      h('label', {}, h('span', { c: 'val' }, h('h3', {}, T('Tasten durchsichtig')), pct), h('input', { type: 'range', min: 0, max: 70, step: 5, value: k.clear, oninput: (e) => { k.clear = +e.target.value; pct.textContent = k.clear + ' %'; on(false); }, onchange: () => on(true) })),
       h('div', { c: 'col' }, btn(T('Für alle Layouts übernehmen'), 'copy', () => act((x) => x.look(id, k, true).then((good) => { if (good) say(T('Gilt jetzt für alle Layouts.')); }))),
         btn(T('Zurücksetzen'), '', () => { draft = {}; Object.assign(k, { back: NONE(), gap: NONE(), keys: NONE(), clear: 0 }); on(true); })))));
 }
