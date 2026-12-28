@@ -329,6 +329,7 @@ static class Config
             if (l.Count < 12 && id != "" && id.Length <= 160) l.Add(J.New("id", id, "name", Cut(J.S(o as D, "name"), 60), "kind", Cut(J.S(o as D, "kind"), 20)));
         }
         if (l.Count > 0) to["bats"] = l.ToArray();
+        if (Array.IndexOf(new[] { "bar", "icon", "line", "ring" }, J.S(from, "style")) >= 0) to["style"] = J.S(from, "style"); // sonst die Liste
     }
 
     public static bool HasWidget(string kind)

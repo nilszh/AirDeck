@@ -795,7 +795,7 @@ function batForm(k, i, set) {
     : k.batRows(i.bats, akku.devices).map(([x, n, on, gone]) => h('button', { type: 'button', title: n, 'aria-pressed': String(on), onclick: () => set({ bats: k.batPick(i.bats, x) }) }, ic(x ? k.BAT_ICON[x.kind] || 'battery' : 'battery'), h('span', { c: 'grow cut' }, n), h('span', { c: 'dim small' }, gone ? T('Gerade nicht da') : x && x.percent >= 0 ? x.percent + ' %' : '')))));
   const get = (again) => api('battery').then((c) => { if (JSON.stringify(c) !== JSON.stringify(akku)) { akku = c; fill(); } if (c.state === 'wait' && again) setTimeout(() => { if (box.isConnected) get(again - 1); }, 700); }, () => {});
   fill(); get(20);
-  return group(T('Welche Akkus?'), box);
+  return [group(T('Stil'), select(k.BAT_STYLES, i.style || '', (v) => set({ style: v }), T('Stil'))), group(T('Welche Akkus?'), box)];
 }
 // Taste oder Widget ausgewählt
 function itemForm(d, { item: i, span, layout: l }) {

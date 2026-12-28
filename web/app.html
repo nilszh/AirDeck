@@ -108,6 +108,27 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .battery.tall .row{flex-direction:row;width:auto;align-self:center;min-width:72px}
 .many .battery.tall,.low .battery.tall{gap:5px}
 .low .battery.icons,.many .battery.icons{gap:3px 8px}
+/* Akkus in anderen Stilen: jedes Gerät bekommt ein gleich großes Feld, der Inhalt wächst mit (em) */
+.battery.styled{display:block;padding:8px}
+.many .battery.styled{padding:4px}
+.bats{display:grid;width:100%;height:100%;gap:4px;grid-auto-rows:minmax(0,1fr)}
+.bat{container-type:size;display:grid;place-items:center;min-width:0;min-height:0}
+.bat>span{display:flex;align-items:center;justify-content:center;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bat.off{opacity:.45}
+.bat b{gap:.1em;line-height:1.1}.battery .bat b svg{width:.85em;height:.85em}
+.bat .sy{width:1.6em;height:1.6em;flex:none}
+.bat i{display:block;height:.2em;min-height:3px;border-radius:9px;background:rgb(128 134 142/.4);overflow:hidden}
+.bat i::before{content:"";display:block;width:var(--p);height:100%;border-radius:9px;background:#35C58E}
+.bat .low+i::before,.bat i.low::before{background:#FF7B72}
+.bat.bar>span{position:relative;font-size:min(20.5cqw,42cqh,24px);gap:.4em}
+.bat.bar .ld{position:absolute;left:1.05em;top:-.1em;width:.85em;height:.85em;fill:#F2C14E;stroke:#F2C14E}
+.bat.bar>span>span{display:grid;gap:.22em;min-width:2.4em}
+.bat.icon>span,.bat.line>span,.bat.ring>span{flex-direction:column;gap:.2em;font-size:min(28cqw,30cqh,25px)}
+.bat.line>span{font-size:min(38cqw,40cqh,30px);gap:.3em}
+.bat.line i{width:1.9em}
+.bat.ring>span{font-size:min(26cqw,21cqh,24px)}
+.bat .rg{position:relative;width:3em;height:3em;display:grid;place-items:center}
+.bat .rg>svg:first-child{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:2.6}
 .battery.one,.battery.small{align-items:center;padding:6px}
 .battery.one .row{flex-direction:column;gap:3px}
 .battery.one .row>svg{width:30px;height:30px}
@@ -812,17 +833,48 @@ function widget(it) {
 const BAT_ICON = { headset: 'head', earbuds: 'head', headphones: 'head', mouse: 'mouse', keyboard: 'keys', gamepad: 'game', controller: 'game', phone: 'phone' };
 const batList = (it, l) => (it.bats && it.bats.length ? it.bats.map((x) => l.find((y) => y.id === x.id) || { ...x, on: false }) : l.filter((x) => x.on));
 function paintBats(box, it, bat, span) {
-  const l = batList(it, bat.devices), tall = span === 'v', small = span === '1', few = span === 'h' && l.length <= 3, one = small && l.length === 1;
+  const l = batList(it, bat.devices), bad = bat.state !== 'ok' && !bat.devices.length || !l.length, styled = !!it.style && !bad;
+  box.classList.toggle('styled', styled);
+  if (styled) { box.classList.remove('icons', 'one', 'small'); return box.replaceChildren(batGrid(l, it.style, span)); }
+  const tall = span === 'v', small = span === '1', few = span === 'h' && l.length <= 3, one = small && l.length === 1;
   box.classList.toggle('icons', span === 'h' && !few);
   box.classList.toggle('one', one);
   box.classList.toggle('small', small && !one);
-  if (bat.state !== 'ok' && !bat.devices.length || !l.length) return box.replaceChildren(el('span', { className: 'sml' }, bat.state === 'none' ? T('BatteryHub fehlt') : bat.state === 'wait' ? T('Liest die Akkus …') : bat.state === 'error' ? T('BatteryHub antwortet nicht') : T('Kein Gerät gefunden.')));
+  if (bad) return box.replaceChildren(el('span', { className: 'sml' }, bat.state === 'none' ? T('BatteryHub fehlt') : bat.state === 'wait' ? T('Liest die Akkus …') : bat.state === 'error' ? T('BatteryHub antwortet nicht') : T('Kein Gerät gefunden.')));
   box.replaceChildren(...l.slice(0, tall ? 5 : few || small ? 3 : 6).map((x) => {
     const text = x.on && x.percent >= 0 ? x.percent + ' %' : '–', b = el('b', { className: x.on && x.percent >= 0 && x.percent <= 20 && !x.charging ? 'low' : '' }, ...(x.on && x.charging ? [icon('bolt')] : []), text);
     const r = el('div', { className: 'row', title: x.name + ': ' + text }, few ? el('span', {}, x.name) : icon(BAT_ICON[x.kind] || 'battery'), b, ...(one ? [el('span', {}, x.name)] : []));
     r.setAttribute('role', 'img'); r.setAttribute('aria-label', x.name + ': ' + text + (x.on && x.charging ? ', ' + T('lädt') : ''));
     return r;
   }));
+}
+const BAT_STYLES = [['', T('Liste')], ['bar', T('Symbol, Prozent und Balken')], ['icon', T('Symbol und Prozent')], ['line', T('Symbol und Balken')], ['ring', T('Ring')]];
+function batRing(p, low) {
+  const N = 'http://www.w3.org/2000/svg', s = document.createElementNS(N, 'svg');
+  s.setAttribute('viewBox', '0 0 36 36');
+  for (const [color, len] of [['rgb(128 134 142/.4)', 100], [low ? '#FF7B72' : '#35C58E', p]]) {
+    if (len <= 0) continue;
+    const c = document.createElementNS(N, 'circle');
+    for (const [k, v] of Object.entries({ cx: 18, cy: 18, r: 16, pathLength: 100, stroke: color, 'stroke-dasharray': len + ' 100', 'stroke-linecap': len < 100 ? 'round' : 'butt' })) c.setAttribute(k, v);
+    s.append(c);
+  }
+  return s;
+}
+function batGrid(l, style, span) {
+  l = l.slice(0, span === 'v' ? 5 : span === 'h' ? 6 : 4);
+  const n = l.length, side = style === 'bar', cols = span === 'h' ? (n <= 3 ? n : n === 4 ? 2 : 3) : side ? 1 : span === 'v' ? (n <= (isWide() ? 3 : 4) ? 1 : 2) : n > 1 ? 2 : 1;
+  const grid = el('div', { className: 'bats' }, ...l.map((x) => {
+    const known = x.on && x.percent >= 0, p = known ? x.percent : 0, low = known && p <= 20 && !x.charging, text = known ? p + ' %' : '–', load = x.on && x.charging;
+    const sym = icon(BAT_ICON[x.kind] || 'battery'), num = el('b', { className: low ? 'low' : '' }, ...(load && !side ? [icon('bolt')] : []), text), line = el('i', { className: low ? 'low' : '' });
+    const bolt = () => { const b = icon('bolt'); b.classList.add('ld'); return b; };
+    sym.classList.add('sy'); line.style.setProperty('--p', p + '%');
+    const inner = side ? [sym, el('span', {}, num, line), ...(load ? [bolt()] : [])] : style === 'icon' ? [sym, num] : style === 'line' ? [sym, line] : [el('span', { className: 'rg' }, batRing(p, low), sym), num];
+    const c = el('div', { className: 'bat ' + style + (known ? '' : ' off'), title: x.name + ': ' + text }, el('span', {}, ...inner));
+    c.setAttribute('role', 'img'); c.setAttribute('aria-label', x.name + ': ' + text + (load ? ', ' + T('lädt') : ''));
+    return c;
+  }));
+  grid.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+  return grid;
 }
 // Liste für die Auswahl: [Gerät, Name, gewählt, fehlt gerade]. Gewähltes bleibt stehen, auch wenn es gerade nicht da ist.
 const batRows = (bats, l) => { bats = bats || []; return [[null, T('Alle verbundenen'), !bats.length, false], ...l.map((x) => [x, x.name, bats.some((y) => y.id === x.id), !x.on]), ...bats.filter((x) => !l.some((y) => y.id === x.id)).map((x) => [x, x.name, true, true])]; };
@@ -1531,7 +1583,7 @@ function act(f) {
 }
 const full = () => { say(T('Dafür ist nicht genug Platz. Entferne zuerst ein Widget.'), true); return null; };
 if (BARE) Object.assign(deck, {
-  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, isRoom, roomName, roomOf, SOUNDS, isSound, soundName, soundOf, WIDGETS, TYPE_ICON, tile, cropper, isSwitch, sizeOf, name: stockName, volName, volPick, volRows, batPick, batRows, BAT_ICON },
+  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, isRoom, roomName, roomOf, SOUNDS, isSound, soundName, soundOf, WIDGETS, TYPE_ICON, tile, cropper, isSwitch, sizeOf, name: stockName, volName, volPick, volRows, batPick, batRows, BAT_ICON, BAT_STYLES },
   now() {
     const l = current(), it = l && sel.length ? at(sel[0]) : null;
     return l ? { layout: l, item: it || null, span: it ? it[geo().span] || '1' : '', moving: moving >= 0, state } : null;
@@ -1730,11 +1782,11 @@ async function openBats(it) {
   let c;
   try { c = await api('battery'); } catch (e) { return fail(e); }
   const d = $('sheet'), list = el('div', { className: 'list' });
-  let bats = it.bats || [];
-  const fill = () => list.replaceChildren(...batRows(bats, c.devices).map(([x, n, on, gone]) => el('button', { type: 'button', ariaPressed: String(on), onclick: () => { bats = batPick(bats, x); fill(); } }, el('span', {}, n), on || gone ? el('span', {}, gone ? T('Gerade nicht da') : T('Gewählt')) : null)), ...(c.state === 'none' ? [el('p', {}, T('Die Akkustände liest das kostenlose Programm BatteryHub. Installiere es am PC.'))] : []));
+  let bats = it.bats || [], style = it.style || '';
+  const fill = () => list.replaceChildren(el('p', {}, T('Stil')), ...BAT_STYLES.map(([id, n]) => el('button', { type: 'button', ariaPressed: String(id === style), onclick: () => { style = id; fill(); } }, el('span', {}, n), id === style ? el('span', {}, T('Gewählt')) : null)), el('p', {}, T('Welche Akkus?')), ...batRows(bats, c.devices).map(([x, n, on, gone]) => el('button', { type: 'button', ariaPressed: String(on), onclick: () => { bats = batPick(bats, x); fill(); } }, el('span', {}, n), on || gone ? el('span', {}, gone ? T('Gerade nicht da') : T('Gewählt')) : null)), ...(c.state === 'none' ? [el('p', {}, T('Die Akkustände liest das kostenlose Programm BatteryHub. Installiere es am PC.'))] : []));
   fill();
-  d.replaceChildren(el('header', {}, el('h1', { id: 'sheetTitle' }, T('Welche Akkus?')), el('button', { type: 'button', className: 'btn', style: 'flex:none', onclick: () => d.close() }, T('Abbrechen'))),
-    list, el('div', { className: 'bar' }, el('button', { type: 'button', className: 'btn pri', onclick: () => { it.bats = bats; d.close(); save(); } }, T('Speichern'))));
+  d.replaceChildren(el('header', {}, el('h1', { id: 'sheetTitle' }, T('Akkus')), el('button', { type: 'button', className: 'btn', style: 'flex:none', onclick: () => d.close() }, T('Abbrechen'))),
+    list, el('div', { className: 'bar' }, el('button', { type: 'button', className: 'btn pri', onclick: () => { it.bats = bats; it.style = style; d.close(); save(); } }, T('Speichern'))));
   openBox(d);
 }
 async function openGifs() {
@@ -1800,7 +1852,7 @@ function drawFoot() {
     return f.replaceChildren(...n);
   }
   const third = (x) => { x.style.flexBasis = '30%'; return x; };
-  if (sel.length === 2 || wid) return f.replaceChildren(...(wid && it.widget === 'volume' ? [third(b(T('Was regeln?'), () => openVol(it), true))] : []), ...(wid && it.widget === 'battery' ? [third(b(T('Geräte'), () => openBats(it), true)), third(area(it) === 1 ? b(T("Größe ") + "1×2", () => resizeGif("h")) : b(T("Größe ") + "1×1", () => resizeGif("1")))] : []), ...(wid && it.widget === 'clock' ? [b(it.secs ? T('− Sekunden') : T('+ Sekunden'), () => { it.secs = !it.secs; save(); })] : []), ...Object.entries(WIDGETS).map(([k, n]) => { const x = b(n, () => setWidget(k), true); x.style.flexBasis = "30%"; return x; }), ...(wid ? [b(T("Hintergrund"), () => openBack(it)), b(T("Verschieben"), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(it.under && it.under.some(Boolean) ? T('Tasten zurückholen') : T('Entfernen'), removeSel)].map(third) : []));
+  if (sel.length === 2 || wid) return f.replaceChildren(...(wid && it.widget === 'volume' ? [third(b(T('Was regeln?'), () => openVol(it), true))] : []), ...(wid && it.widget === 'battery' ? [third(b(T('Anpassen'), () => openBats(it), true)), third(area(it) === 1 ? b(T("Größe ") + "1×2", () => resizeGif("h")) : b(T("Größe ") + "1×1", () => resizeGif("1")))] : []), ...(wid && it.widget === 'clock' ? [b(it.secs ? T('− Sekunden') : T('+ Sekunden'), () => { it.secs = !it.secs; save(); })] : []), ...Object.entries(WIDGETS).map(([k, n]) => { const x = b(n, () => setWidget(k), true); x.style.flexBasis = "30%"; return x; }), ...(wid ? [b(T("Hintergrund"), () => openBack(it)), b(T("Verschieben"), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(it.under && it.under.some(Boolean) ? T('Tasten zurückholen') : T('Entfernen'), removeSel)].map(third) : []));
   if (it) {
     const n = [b(T('Ändern'), () => openSheet(it), true), b(T('Hintergrund'), () => openBack(it)), ...sizeBtns(), b(T('Verschieben'), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(T('GIF statt Taste'), () => addGif(sel[0])), b(T('Löschen'), removeSel)];
     n.forEach((x) => { x.style.flexBasis = "30%"; });

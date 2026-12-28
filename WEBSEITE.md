@@ -9,7 +9,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 ### Nächste Version: Akkus anzeigen
 
 - **Art:** neu
-- **Was ist anders:** Neues Widget „Akkus“ mit den Akkuständen von Maus, Headset, Tastatur, Controller oder Handy, auch als einzelne Kachel für ein Gerät. Dafür muss zusätzlich das kostenlose Programm BatteryHub installiert sein. AirDeck geht dafür nicht ins Internet.
+- **Was ist anders:** Neues Widget „Akkus“ mit den Akkuständen von Maus, Headset, Tastatur, Controller oder Handy, auch als einzelne Kachel für ein Gerät. Fünf Stile zur Wahl, zum Beispiel Liste, Balken oder Ring. Dafür muss zusätzlich das kostenlose Programm BatteryHub installiert sein. AirDeck geht dafür nicht ins Internet.
 - **Stelle auf der Webseite:** Funktionen, bei den Widgets
 - **Text Deutsch:** Sieh auf einen Blick, wie voll Maus, Headset und Controller noch sind. Zusammen mit dem kostenlosen Programm BatteryHub.
 - **Text Englisch:** See at a glance how much charge your mouse, headset, and controller have left. Works together with the free program BatteryHub.
