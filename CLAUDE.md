@@ -26,7 +26,6 @@ Die Update-Suche im Programm liest `version.json` und lädt `AirDeck-Setup.exe` 
 - Name und Ort von `AirDeck-Setup.exe` und `version.json` nicht ändern und beide nicht aus dem Hauptordner löschen. Das Release wird daraus erstellt, und Versionen bis 1.19.1 laden ihre Updates von dort.
 - Änderungen nur an README oder Bildern brauchen keine neue Version.
 - Das Programm sucht Updates nur in den Releases von `nilszh/AirDeck`. Die erste eigene Version ist 1.21.0, damit sich die Nummern nicht mit dem gemeinsamen Repo überschneiden (dort zuletzt 1.20.1).
-- Vor dem Veröffentlichen muss Hxze420 zustimmen, siehe `LICENSE`.
 
 ## Bauen und testen
 
