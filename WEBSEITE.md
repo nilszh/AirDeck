@@ -6,6 +6,15 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 
 ## Offen
 
+### Nächste Version: Bilder und GIFs anpassen
+
+- **Art:** neu
+- **Was ist anders:** Helligkeit, Kontrast, Sättigung und Farbtemperatur von Bildern und GIFs sind einstellbar, bei GIFs auch die Geschwindigkeit.
+- **Stelle auf der Webseite:** Funktionen, beim Aussehen
+- **Text Deutsch:** Mach GIFs schneller oder langsamer und stell Helligkeit, Kontrast und Farben ein.
+- **Text Englisch:** Speed up or slow down GIFs and adjust brightness, contrast, and colors.
+- **Bild:** keins
+
 ### 1.24.0: Akkus anzeigen
 
 - **Art:** neu

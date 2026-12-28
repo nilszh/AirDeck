@@ -784,6 +784,83 @@ const gifs = {};
 // Bilder brauchen die Anmeldung im Kopf, deshalb per fetch statt direkt im img.
 const gif = (id) => gifs[id] || (gifs[id] = fetch("/api/gifs/" + id, { headers: auth() }).then((r) => { if (!r.ok) throw 0; return r.blob(); }).then((b) => URL.createObjectURL(b)).catch((e) => { delete gifs[id]; throw e; }));
 
+// ---- Tempo, Helligkeit und Farben von Bildern: fx = { speed, light, contrast, sat, warm }, was fehlt, ist normal ----
+// Das Tempo steckt als Dauer jedes Einzelbilds in der Datei. Geändert wird es in einer Kopie im Browser.
+// Browser zeigen kein Bild kürzer als 20 ms, und was mit 10 ms oder weniger angegeben ist, zeigen sie 100 ms lang.
+function framesOf(b) {
+  const out = [], v = new DataView(b.buffer, b.byteOffset, b.byteLength), tag = (p) => String.fromCharCode(...b.subarray(p, p + 4));
+  if (tag(0) === 'GIF8') {
+    let p = 13 + (b[10] & 128 ? 3 << (b[10] & 7) + 1 : 0);
+    const skip = () => { while (p < b.length && b[p]) p += b[p] + 1; p++; };
+    while (p < b.length - 1) {
+      if (b[p] === 33) { if (b[p + 1] === 249) out.push([p + 4, v.getUint16(p + 4, true) * 10]); p += 2; skip(); }
+      else if (b[p] === 44) { p += 10 + (b[p + 9] & 128 ? 3 << (b[p + 9] & 7) + 1 : 0) + 1; skip(); }
+      else break;
+    }
+  } else if (tag(0) === 'RIFF' && tag(8) === 'WEBP') {
+    for (let p = 12; p + 24 < b.length;) { const n = v.getUint32(p + 4, true); if (tag(p) === 'ANMF') out.push([p + 20, b[p + 20] | b[p + 21] << 8 | b[p + 22] << 16]); p += 8 + n + (n & 1); }
+  }
+  return out.length > 1 ? out.map(([p, ms]) => [p, ms <= 10 ? 100 : Math.max(20, ms)]) : [];
+}
+const bytesOf = (id) => gif(id).then((u) => fetch(u)).then(async (r) => [new Uint8Array(await r.arrayBuffer()), r.headers.get('content-type')]);
+const tops = {}, topNow = {}, paced = {};
+// So schnell lässt sich ein Bild höchstens abspielen, in Prozent. 0: Es bewegt sich nicht.
+const topSpeed = (id) => tops[id] || (tops[id] = bytesOf(id).then(([b]) => { const f = framesOf(b); return topNow[id] = f.length && Math.max(100, Math.min(400, Math.floor(f.reduce((s, x) => s + x[1], 0) / f.length / 20 * 4) * 25)); }).catch((e) => { delete tops[id]; throw e; }));
+function picOf(id, fx) {
+  const speed = (fx && fx.speed) || 100, key = id + '@' + speed;
+  if (speed === 100) return gif(id);
+  setTimeout(() => { for (const k in paced) if (k !== key && !usedPace(k)) { paced[k].then(URL.revokeObjectURL, () => {}); delete paced[k]; delete dims[k]; } }, 5000);
+  return paced[key] || (paced[key] = bytesOf(id).then(([b, type]) => {
+    const f = framesOf(b), unit = b[0] === 71 ? 10 : 1;
+    let owe = 0; // Gerundetes gleicht das nächste Bild aus
+    for (const [p, ms] of f) {
+      const want = ms * 100 / speed + owe, n = Math.max(20 / unit, Math.round(want / unit));
+      owe = Math.max(-100, Math.min(100, want - n * unit));
+      b[p] = n & 255; b[p + 1] = n >> 8 & 255; if (unit === 1) b[p + 2] = n >> 16 & 255;
+    }
+    return f.length ? URL.createObjectURL(new Blob([b], { type })) : gif(id);
+  }).catch((e) => { delete paced[key]; throw e; }));
+}
+const usedPace = (key) => { const [id, speed] = key.split('@'), on = (x) => x && x.media === id && x.fx && String(x.fx.speed) === speed; return layouts.some((l) => on((l.look || {}).keys) || l.items.some((i) => on(i) || on(i.bg))); };
+function filterOf(fx, doc = document) { // doc: Die Vorschau am PC liegt außerhalb des Rahmens und braucht dort ihren eigenen Filter
+  if (!fx) return '';
+  const out = [['light', 'brightness'], ['contrast', 'contrast'], ['sat', 'saturate']].filter(([k]) => k in fx).map(([k, f]) => `${f}(${fx[k] / 100})`);
+  if (fx.warm) {
+    const id = 'warm' + fx.warm;
+    if (!doc.getElementById(id)) {
+      const t = fx.warm / 100, N = 'http://www.w3.org/2000/svg', [s, f, m] = ['svg', 'filter', 'feColorMatrix'].map((n) => doc.createElementNS(N, n));
+      s.setAttribute('width', 0); s.setAttribute('height', 0); s.setAttribute('aria-hidden', 'true'); s.style.position = 'absolute';
+      f.id = id; f.setAttribute('color-interpolation-filters', 'sRGB');
+      m.setAttribute('values', `${1 + t * (t > 0 ? .15 : .4)} 0 0 0 0 0 ${1 - Math.abs(t) * .06} 0 0 0 0 0 ${1 - t * (t > 0 ? .5 : .2)} 0 0 0 0 0 1 0`);
+      f.append(m); s.append(f); doc.body.append(s);
+    }
+    out.push(`url(#${id})`);
+  }
+  return out.join(' ');
+}
+// Regler dafür. p.fx wird ersetzt, change wie bei cropper. near: Vorschau, die mitgehen soll.
+function fxer(p, media, change, near) {
+  const box = el('div', { style: 'display:flex;flex-direction:column;gap:10px' }), all = [];
+  let frame = 0;
+  const live = () => { const img = near && near.querySelector('img'); if (img) img.style.filter = filterOf(p.fx, img.ownerDocument); };
+  const row = (k, name, min, max, step, std) => {
+    const out = el('span', {}), r = el('input', { type: 'range', min, max, step, ariaLabel: name }), text = () => { out.textContent = std ? r.value + ' %' : (r.value > 0 ? '+' : '') + r.value; };
+    const put = () => { const fx = { ...p.fx, [k]: +r.value }; if (fx[k] === std) delete fx[k]; p.fx = Object.keys(fx).length ? fx : undefined; };
+    const show = () => { r.value = p.fx && k in p.fx ? p.fx[k] : std; text(); };
+    // Das Tempo braucht eine neue Kopie, deshalb erst beim Loslassen
+    r.oninput = () => { text(); if (k === 'speed') return; put(); live(); cancelAnimationFrame(frame); frame = requestAnimationFrame(() => change(false)); };
+    r.onchange = () => { put(); live(); cancelAnimationFrame(frame); change(true); };
+    show(); all.push(show);
+    return el('label', {}, el('span', { className: 'val dim small', style: 'display:flex;justify-content:space-between' }, name, out), r);
+  };
+  box.append(row('light', T('Helligkeit'), 20, 200, 5, 100), row('contrast', T('Kontrast'), 20, 200, 5, 100), row('sat', T('Sättigung'), 0, 200, 5, 100), row('warm', T('Farbtemperatur'), -100, 100, 5, 0),
+    el('button', { type: 'button', className: 'btn', style: 'flex:none', onclick: () => { p.fx = undefined; all.forEach((f) => f()); live(); change(true); } }, T('Bild zurücksetzen')));
+  const pace = (top) => { if (top) box.prepend(row('speed', T('Geschwindigkeit'), 25, top, 25, 100), ...(top < 200 ? [el('p', { className: 'dim small' }, T('Dieses GIF läuft schon fast so schnell, wie Browser es zeigen können.'))] : [])); };
+  if (media in topNow) pace(topNow[media]); else topSpeed(media).then(pace, () => {}); // schon bekannt: sofort, damit nichts springt
+  requestAnimationFrame(live); // erst dann hängt die Vorschau an ihrer Stelle
+  return box;
+}
+
 function widget(it) {
   const tall = it[geo().span] === "v", box = el('div', { className: "cell wid " + it.widget + (tall ? ' tall' : '') });
   const ctl = (cmd, ic, name) => el('button', { ariaLabel: name, disabled: edit, onclick: () => (cmd === 'volup' || cmd === 'voldown' ? nudge(cmd === 'volup' ? 5 : -5, cmd, it) : send('cmd', { cmd })) }, typeof ic === 'string' && ICONS[ic] ? icon(ic) : ic);
@@ -802,7 +879,7 @@ function widget(it) {
       const img = el("img", { alt: "GIF", draggable: false });
       img.style.objectFit = it.show === "all" ? "contain" : "cover";
       box.append(img);
-      gif(it.media).then((u) => { img.onload = () => cropGif(box, it); img.src = u; }, () => box.replaceChildren(el("span", { className: "sml" }, T("GIF fehlt"))));
+      picOf(it.media, it.fx).then((u) => { img.onload = () => cropGif(box, it); img.src = u; }, () => box.replaceChildren(el("span", { className: "sml" }, T("GIF fehlt"))));
     } else box.append(el("span", { className: "sml" }, T("Noch kein GIF")));
   } else if (it.widget === 'music') {
     const t = el('span', { className: 'ttl' }), a = el('span', { className: 'sml' }), play = ctl('play', 'start', T('Wiedergabe oder Pause'));
@@ -954,7 +1031,7 @@ const glass = (h) => `rgb(${rgbOf(h).join(' ')}/var(--key,1))`;
 const light = (h) => { const [r, g, b] = rgbOf(h); return (r * .299 + g * .587 + b * .114) / 255; };
 const shade = (p) => (p.dim ? `linear-gradient(rgb(0 0 0/${p.dim / 100}),rgb(0 0 0/${p.dim / 100})) border-box,` : '');
 const dims = {};
-const dimsOf = (id) => dims[id] || (dims[id] = gif(id).then(async (u) => { const x = new Image(); x.src = u; await x.decode(); return [u, x.naturalWidth || 1, x.naturalHeight || 1]; }).catch((e) => { delete dims[id]; throw e; }));
+const dimsOf = (id, fx, key = id + '@' + ((fx && fx.speed) || 100)) => dims[key] || (dims[key] = picOf(id, fx).then(async (u) => { const x = new Image(); x.src = u; await x.decode(); return [u, x.naturalWidth || 1, x.naturalHeight || 1]; }).catch((e) => { delete dims[key]; throw e; }));
 // ---- Ausschnitt von Bildern ----
 // Hoch- und Querformat haben je einen eigenen: Lage in Promille, 500 ist die Mitte, und Zoom in Prozent, bei 100 füllt das Bild die Fläche genau. Dahinter steht die Drehung in Grad, wenn es eine gibt.
 const CROP = [500, 500, 100];
@@ -976,6 +1053,7 @@ function placePic(img, w, h, W, H, c, dx = 0, dy = 0) {
 function cropGif(box, it) {
   const img = box.querySelector('img'), W = box.clientWidth, H = box.clientHeight;
   if (!img || !img.naturalWidth) return;
+  img.style.filter = filterOf(it.fx);
   if (!cropped(it) || !W) return Object.assign(img.style, { left: '', top: '', right: '', bottom: '', width: '', height: '', maxWidth: '', transform: '', objectFit: it.show === 'all' ? 'contain' : 'cover' });
   Object.assign(img.style, { right: 'auto', bottom: 'auto', maxWidth: 'none', objectFit: 'fill' });
   placePic(img, img.naturalWidth, img.naturalHeight, W, H, cropOf(it));
@@ -1047,7 +1125,7 @@ function cropper(p, media, it, wall, change) {
   zoom.onchange = () => put(true);
   spin.oninput = () => { turnTo(+spin.value); put(false); };
   spin.onchange = () => put(true);
-  dimsOf(media).then(([u, x, y]) => { w = x; h = y; img.src = u; show(); }, () => {});
+  dimsOf(media, p.fx).then(([u, x, y]) => { w = x; h = y; img.src = u; show(); }, () => {});
   show();
   return el('div', { style: 'display:flex;flex-direction:column;gap:10px' }, view,
     el('p', { className: 'dim small' }, key === 'wide' ? T('Zieh das Bild zurecht. Gilt nur für das Querformat.') : T('Zieh das Bild zurecht. Gilt nur für das Hochformat.')),
@@ -1061,7 +1139,7 @@ function setBack(e, p, box, own) {
   const tint = own ? (h) => h : glass; // eine eigens gewählte Farbe bleibt kräftig, auch bei durchsichtigen Knöpfen
   e.classList.remove('bg', 'pic', 'pale', 'spun'); e.style.background = '';
   e.backNow = p;
-  const old = e.querySelector(':scope>.turned'), spun = p && (p.mode === 'media' || p.mode === 'wall') && p.fit !== 'fill' && cropOf(p)[3];
+  const old = e.querySelector(':scope>.turned'), fx = p && (p.mode === 'media' || p.mode === 'wall') ? filterOf(p.fx) : '', spun = p && (p.mode === 'media' || p.mode === 'wall') && (fx || p.fit !== 'fill' && cropOf(p)[3]);
   if (old && !spun) old.remove();
   if (!p || p.mode === 'none') return;
   if (p.mode === 'solid' || p.mode === 'grad') {
@@ -1072,25 +1150,27 @@ function setBack(e, p, box, own) {
   }
   const done = (f) => (x) => { if (e.backNow !== p) return; e.classList.add('bg', 'pic'); e.style.background = shade(p) + f(x); };
   const less = cropOf(p)[2] < 100 && p.fit !== 'fill' ? ' ' + tint('#1D2024') : ''; // neben einem verkleinerten Bild bleibt die Taste zu sehen
-  // Einen gedrehten Hintergrund kennt CSS nicht. Dann liegt das Bild als eigene Ebene hinter dem Inhalt.
-  if (spun) return dimsOf(p.media).then(([u, w, h]) => {
+  // Einen gedrehten oder nachträglich gefärbten Hintergrund kennt CSS nicht. Dann liegt das Bild als eigene Ebene hinter dem Inhalt.
+  if (spun) return dimsOf(p.media, p.fx).then(([u, w, h]) => {
     if (e.backNow !== p) return;
     const wall = p.mode === 'wall' && box, layer = old || el('span', { className: 'turned' }, el('img', { alt: '', draggable: false }), el('i', {})), [img, dark] = layer.children;
     e.classList.add('bg', 'pic', 'spun'); e.style.background = less.trim();
     layer.style.inset = -e.clientTop + 'px'; dark.style.opacity = (p.dim || 0) / 100;
     if (img.src !== u) img.src = u;
-    if (wall) placePic(img, w, h, box.clientWidth, box.clientHeight, cropOf(p), -e.offsetLeft, -e.offsetTop);
+    img.style.filter = fx;
+    if (p.fit === 'fill') Object.assign(img.style, { left: (wall ? -e.offsetLeft : 0) + 'px', top: (wall ? -e.offsetTop : 0) + 'px', width: (wall ? box.clientWidth : e.offsetWidth) + 'px', height: (wall ? box.clientHeight : e.offsetHeight) + 'px', transform: '' });
+    else if (wall) placePic(img, w, h, box.clientWidth, box.clientHeight, cropOf(p), -e.offsetLeft, -e.offsetTop);
     else placePic(img, w, h, e.offsetWidth, e.offsetHeight, cropOf(p));
     if (!old) e.append(layer);
   }, () => {});
-  if ((p.mode === 'media' || !box) && cropped(p)) return dimsOf(p.media).then(done(([u, w, h]) => {
+  if ((p.mode === 'media' || !box) && cropped(p)) return dimsOf(p.media, p.fx).then(done(([u, w, h]) => {
     const W = e.offsetWidth, H = e.offsetHeight;
     if (!W) return `url("${u}") center/cover no-repeat border-box`;
     const [l, t, sw, sh] = fitPic(w, h, W, H, cropOf(p));
     return `url("${u}") ${l}px ${t}px/${sw}px ${sh}px no-repeat border-box${less}`;
   }), () => {});
-  if (p.mode === 'media' || !box) return gif(p.media).then(done((u) => `url("${u}") center/${p.fit === 'fill' ? '100% 100%' : 'cover'} no-repeat border-box`), () => {});
-  dimsOf(p.media).then(done(([u, w, h]) => {
+  if (p.mode === 'media' || !box) return picOf(p.media, p.fx).then(done((u) => `url("${u}") center/${p.fit === 'fill' ? '100% 100%' : 'cover'} no-repeat border-box`), () => {});
+  dimsOf(p.media, p.fx).then(done(([u, w, h]) => {
     const W = box.clientWidth, H = box.clientHeight, [l, t, sw, sh] = p.fit === 'fill' ? [0, 0, W, H] : fitPic(w, h, W, H, cropOf(p));
     return `url("${u}") ${l - e.offsetLeft}px ${t - e.offsetTop}px/${sw}px ${sh}px no-repeat border-box${less}`;
   }), () => {});
@@ -1583,7 +1663,7 @@ function act(f) {
 }
 const full = () => { say(T('Dafür ist nicht genug Platz. Entferne zuerst ein Widget.'), true); return null; };
 if (BARE) Object.assign(deck, {
-  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, isRoom, roomName, roomOf, SOUNDS, isSound, soundName, soundOf, WIDGETS, TYPE_ICON, tile, cropper, isSwitch, sizeOf, name: stockName, volName, volPick, volRows, batPick, batRows, BAT_ICON, BAT_STYLES },
+  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, isRoom, roomName, roomOf, SOUNDS, isSound, soundName, soundOf, WIDGETS, TYPE_ICON, tile, cropper, fxer, isSwitch, sizeOf, name: stockName, volName, volPick, volRows, batPick, batRows, BAT_ICON, BAT_STYLES },
   now() {
     const l = current(), it = l && sel.length ? at(sel[0]) : null;
     return l ? { layout: l, item: it || null, span: it ? it[geo().span] || '1' : '', moving: moving >= 0, state } : null;
@@ -1717,7 +1797,7 @@ function openBack(it) {
     const f = file.files[0];
     if (!f) return;
     err.textContent = T('Wird hochgeladen …'); up.disabled = true;
-    try { p.media = await sendPic(f); delete p.crop; ids = (await api('gifs')).ids; err.textContent = ''; paint(); } catch (e) { err.textContent = e.known ? e.message : T('Hochladen hat nicht geklappt.'); }
+    try { p.media = await sendPic(f); delete p.crop; delete p.fx; ids = (await api('gifs')).ids; err.textContent = ''; paint(); } catch (e) { err.textContent = e.known ? e.message : T('Hochladen hat nicht geklappt.'); }
     up.disabled = false; file.value = '';
   } });
   const up = el('button', { type: 'button', className: 'btn', onclick: () => file.click() }, T('Hochladen'));
@@ -1730,14 +1810,15 @@ function openBack(it) {
     else if (p.mode === 'grad') body.replaceChildren(el('div', { className: 'pair2' }, color('a', T('Von')), color('b', T('Nach'))), seg('dir', [['br', '↘'], ['r', '→'], ['b', '↓'], ['bl', '↙']]));
     else {
       const pct = el('span', {}, p.dim + ' %');
+      let cut = null;
       const box = el('div', { className: 'gifs' }, ...(ids === null ? [el('p', {}, T('Lädt …'))] : ids.length ? ids.map((id) => {
         const img = el('img', { alt: '', draggable: false });
         gif(id).then((u) => { img.src = u; }, () => {});
-        return el('div', {}, el('button', { type: 'button', ariaLabel: T('Dieses Bild nehmen'), ariaPressed: String(id === p.media), onclick: () => { if (p.media !== id) delete p.crop; p.media = id; err.textContent = ''; const t = box.scrollTop; paint(); body.querySelector('.gifs').scrollTop = t; } }, img));
+        return el('div', {}, el('button', { type: 'button', ariaLabel: T('Dieses Bild nehmen'), ariaPressed: String(id === p.media), onclick: () => { if (p.media !== id) { delete p.crop; delete p.fx; } p.media = id; err.textContent = ''; const t = box.scrollTop; paint(); body.querySelector('.gifs').scrollTop = t; } }, img));
       }) : [el('p', {}, T('Noch nichts hochgeladen.'))]));
       body.replaceChildren(el('p', {}, p.mode === 'wall' ? T('Ein Bild oder GIF zieht sich über alle Knöpfe.') : it ? T('Bild oder GIF hinter dem Symbol.') : T('Jeder Knopf zeigt dasselbe Bild oder GIF.')), box, seg('fit', [['cover', T('Füllen')], ['fill', T('Strecken')]]),
-        ...(p.media && p.fit !== 'fill' ? [cropper(p, p.media, it, p.mode === 'wall', show)] : []),
-        el('label', {}, el('span', {}, T('Abdunkeln: '), pct), el('input', { type: 'range', min: 0, max: 70, step: 5, value: p.dim, oninput: (e) => { p.dim = +e.target.value; pct.textContent = p.dim + ' %'; show(); } })));
+        ...(p.media && p.fit !== 'fill' ? [cut = cropper(p, p.media, it, p.mode === 'wall', show)] : []),
+        el('label', {}, el('span', {}, T('Abdunkeln: '), pct), el('input', { type: 'range', min: 0, max: 70, step: 5, value: p.dim, oninput: (e) => { p.dim = +e.target.value; pct.textContent = p.dim + ' %'; show(); } })), ...(p.media ? [fxer(p, p.media, show, cut)] : []));
     }
     show();
   }
@@ -1752,11 +1833,13 @@ function openBack(it) {
   api('gifs').then((j) => { ids = j.ids; if (p.mode === 'media' || p.mode === 'wall') paint(); }, () => { err.textContent = T('Der PC antwortet nicht.'); });
 }
 
-// Ausschnitt eines GIF-Elements am Handy einstellen
+// Ausschnitt, Tempo und Farben eines GIF-Elements am Handy einstellen
 function openCrop(it) {
-  const d = $('sheet'), p = { crop: it.crop };
-  d.replaceChildren(el('header', {}, el('h1', { id: 'sheetTitle' }, T('Ausschnitt')), el('button', { type: 'button', className: 'btn', style: 'flex:none', onclick: () => d.close() }, T('Abbrechen'))),
-    cropper(p, it.media, it, false, () => {}), el('div', { className: 'bar' }, el('button', { type: 'button', className: 'btn pri', onclick: () => { it.crop = p.crop; d.close(); save(); } }, T('Speichern'))));
+  const d = $('sheet'), p = { crop: it.crop, fx: it.fx };
+  const cut = it.show !== 'all' ? cropper(p, it.media, it, false, () => {}) : null, look = cut ? null : el('img', { alt: '', style: 'max-width:100%;max-height:220px;flex:none;align-self:center;border-radius:12px' }), view = cut || el('div', { style: 'display:contents' }, look);
+  if (look) picOf(it.media, it.fx).then((u) => { look.src = u; }, () => {});
+  d.replaceChildren(el('header', {}, el('h1', { id: 'sheetTitle' }, T('Anpassen')), el('button', { type: 'button', className: 'btn', style: 'flex:none', onclick: () => d.close() }, T('Abbrechen'))),
+    view, fxer(p, it.media, () => picOf(it.media, p.fx).then((u) => { const i = view.querySelector('img'); if (i.src !== u) i.src = u; }, () => {}), view), el('div', { className: 'bar' }, el('button', { type: 'button', className: 'btn pri', onclick: () => { it.crop = p.crop; it.fx = p.fx; d.close(); save(); } }, T('Speichern'))));
   openBox(d);
 }
 // Auswahl am Handy, was ein Lautstärke-Widget regelt
@@ -1791,7 +1874,7 @@ async function openBats(it) {
 }
 async function openGifs() {
   const d = $("sheet"), it = at(sel[0]), err = el("p", { role: "status" }), box = el("div", { className: "gifs" });
-  const choose = (id) => { if (it.media !== id) delete it.crop; it.media = id; d.close(); save(); };
+  const choose = (id) => { if (it.media !== id) { delete it.crop; delete it.fx; } it.media = id; d.close(); save(); };
   const file = el("input", { type: "file", accept: "image/gif,image/webp,image/png,image/jpeg", hidden: true, onchange: async () => {
     const f = file.files[0];
     if (!f) return;
@@ -1847,7 +1930,7 @@ function drawFoot() {
   f.style.flexWrap = 'wrap';
   const sizeBtns = () => Object.entries(GIF_SIZES).filter(([k]) => k !== sizeOf(it)).map(([k, t]) => b(T("Größe ") + t, () => resizeGif(k)));
   if (wid && it.widget === "gif") {
-    const n = [b(it.media ? T("Anderes GIF") : T("GIF wählen"), openGifs, true), ...(it.media && it.show !== 'all' ? [b(T('Ausschnitt'), () => openCrop(it))] : []), ...sizeBtns(), b(it.show === "all" ? T("Fläche füllen") : T("Ganz zeigen"), () => { it.show = it.show === "all" ? "fill" : "all"; save(); }), b(T("Verschieben"), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(it.under && it.under.some(Boolean) ? T("Tasten zurückholen") : T("Entfernen"), removeSel)];
+    const n = [b(it.media ? T("Anderes GIF") : T("GIF wählen"), openGifs, true), ...(it.media ? [b(T('Anpassen'), () => openCrop(it))] : []), ...sizeBtns(), b(it.show === "all" ? T("Fläche füllen") : T("Ganz zeigen"), () => { it.show = it.show === "all" ? "fill" : "all"; save(); }), b(T("Verschieben"), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(it.under && it.under.some(Boolean) ? T("Tasten zurückholen") : T("Entfernen"), removeSel)];
     n.forEach((x) => { x.style.flexBasis = "40%"; });
     return f.replaceChildren(...n);
   }

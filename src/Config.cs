@@ -447,8 +447,24 @@ static class Config
             r["fit"] = J.S(p, "fit") == "fill" ? "fill" : "cover";
             r["dim"] = Math.Max(0, Math.Min(70, J.I(p, "dim")));
             Crop(r, p);
+            Fx(r, p);
         }
         return r;
+    }
+
+    // Tempo, Helligkeit und Farben eines Bildes. Gespeichert wird nur, was vom Normalen abweicht.
+    static void Fx(D to, D from)
+    {
+        var f = J.O(from, "fx");
+        var r = new D();
+        foreach (var x in new[] { new { K = "speed", Min = 25, Max = 400, Std = 100 }, new { K = "light", Min = 20, Max = 200, Std = 100 }, new { K = "contrast", Min = 20, Max = 200, Std = 100 }, new { K = "sat", Min = 0, Max = 200, Std = 100 }, new { K = "warm", Min = -100, Max = 100, Std = 0 } })
+        {
+            int n;
+            if (!int.TryParse(J.S(f, x.K), out n)) continue;
+            n = Math.Max(x.Min, Math.Min(x.Max, n));
+            if (n != x.Std) r[x.K] = n;
+        }
+        if (r.Count > 0) to["fx"] = r;
     }
 
     // Ausschnitt eines Bildes, für Hoch- und Querformat getrennt: Lage in Promille (500 = Mitte), Zoom in Prozent (100 = füllt genau) und, wenn das Bild gedreht ist, der Winkel in Grad.
@@ -535,6 +551,7 @@ static class Config
                             c["media"] = Gifs.Has(J.S(it, "media")) ? J.S(it, "media") : "";
                             c["show"] = J.S(it, "show") == "all" ? "all" : "fill";
                             Crop(c, it);
+                            Fx(c, it);
                         }
                         else OwnBack(c, it);
                         if (J.S(it, "widget") == "clock" && J.S(it, "secs") == "True") c["secs"] = true;

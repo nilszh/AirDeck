@@ -722,7 +722,11 @@ function drawInsp(force) {
   refill($('insp'), n.item ? itemForm(d, n) : lookForm(d, n));
 }
 // Hintergrund einstellen. on(false) zeigt nur, on(true) speichert.
+// Tempo, Helligkeit und Farben eines Bildes, zum Aufklappen
+let fxOpen = false;
+const fxBox = (p, media, on, near) => h('details', { open: fxOpen, ontoggle: (e) => { fxOpen = e.target.open; } }, h('summary', {}, T('Bild anpassen'), ic('down')), h('div', { c: 'form' }, dk().kit.fxer(p, media, on, near)));
 function ground(key, title, b, modes, on, item) {
+  let cut = null;
   const mode = draft[key] || b.mode, set = (k, v) => { b[k] = v; on(true); };
   const color = (k, name) => h('input', { type: 'color', value: b[k], 'aria-label': title + ', ' + name, oninput: (e) => { b[k] = e.target.value; on(false); }, onchange: (e) => set(k, e.target.value) });
   const pct = h('span', {}, b.dim + ' %'), pic = mode === 'media' || mode === 'wall';
@@ -733,10 +737,10 @@ function ground(key, title, b, modes, on, item) {
   }, title),
   mode === 'solid' && color('a', T('Farbe')),
   mode === 'grad' && [h('div', { c: 'row' }, color('a', T('Von')), ico('swap', T('Farben tauschen'), () => { [b.a, b.b] = [b.b, b.a]; on(true); }), color('b', T('Nach'))), seg([['br', '↘'], ['r', '→'], ['b', '↓'], ['bl', '↙']], b.dir, (v) => set('dir', v), T('Richtung'))],
-  pic && [chooser(draft[key] ? '' : b.media, (id) => { delete draft[key]; if (b.media !== id) delete b.crop; b.media = id; set('mode', mode); }),
+  pic && [chooser(draft[key] ? '' : b.media, (id) => { delete draft[key]; if (b.media !== id) { delete b.crop; delete b.fx; } b.media = id; set('mode', mode); }),
     !draft[key] && [seg([['cover', T('Füllen')], ['fill', T('Strecken')]], b.fit, (v) => set('fit', v), T('Darstellung')),
-      b.fit !== 'fill' && dk().kit.cropper(b, b.media, item, mode === 'wall', on),
-      h('label', {}, h('span', { c: 'val dim small' }, T('Abdunkeln'), pct), h('input', { type: 'range', min: 0, max: 70, step: 5, value: b.dim, oninput: (e) => { b.dim = +e.target.value; pct.textContent = b.dim + ' %'; on(false); }, onchange: () => on(true) }))]]);
+      cut = b.fit !== 'fill' && dk().kit.cropper(b, b.media, item, mode === 'wall', on),
+      h('label', {}, h('span', { c: 'val dim small' }, T('Abdunkeln'), pct), h('input', { type: 'range', min: 0, max: 70, step: 5, value: b.dim, oninput: (e) => { b.dim = +e.target.value; pct.textContent = b.dim + ' %'; on(false); }, onchange: () => on(true) })), fxBox(b, b.media, on, cut)]]);
 }
 // Nichts ausgewählt: Aussehen des ganzen Layouts
 // Passt nicht mehr alles aufs Deck, entscheidet der Nutzer, was damit passiert.
@@ -799,15 +803,16 @@ function batForm(k, i, set) {
 }
 // Taste oder Widget ausgewählt
 function itemForm(d, { item: i, span, layout: l }) {
-  const k = d.kit, key = i.kind === 'key', b = { ...NONE(), ...i.bg }, pic = { crop: i.crop }, title = key ? k.name(i) : k.WIDGETS[i.widget], set = (x) => act((y) => y.set(x));
+  const k = d.kit, key = i.kind === 'key', b = { ...NONE(), ...i.bg }, pic = { crop: i.crop, fx: i.fx }, title = key ? k.name(i) : k.WIDGETS[i.widget], set = (x) => act((y) => y.set(x));
   const name = key && h('input', { type: 'text', value: title, maxLength: 24, 'aria-label': T('Name der Taste'), onkeydown: enterSaves, onchange: () => { const v = name.value.trim(); if (!v) { name.value = title; return say(T('Die Taste braucht einen Namen.')); } set({ name: v }); } });
-  const under = (i.under || []).filter(Boolean);
+  const under = (i.under || []).filter(Boolean), turn = (save) => { const x = { crop: pic.crop, fx: pic.fx }; if (save) set(x); else peek((y) => y.peek(x)); };
+  let cut = null;
   return h('div', { c: 'form' },
     h('div', { c: 'who' }, key ? k.tile(i) : h('span', { c: 'tile', s: 'background:#434A54' }, ic(WICON[i.widget])), h('div', { c: 'grow' }, h('h2', {}, title), h('p', { c: 'dim small' }, key ? CAT[catOf(i.action)][1] : 'Widget')), ico('stop', T('Auswahl aufheben'), () => d.clear())),
     key && group('Name', name),
     group(key ? T('Das passiert beim Tippen') : T('Inhalt'), h('div', { c: 'act' }, h('span', { c: 'grow cut', title: key ? what(i.action) : '' }, key ? what(i.action) : title), btn(T('Ändern'), '', () => openPicker(i)))),
     key && group(T('Symbol'), h('div', { c: 'act' }, h('span', { c: 'grow cut' }, !i.own ? T('Normal') : k.ICONS[i.own] ? T('Eingebautes Symbol') : T('Eigenes Bild')), btn(T('Ändern'), '', () => openSign(i)))),
-    i.widget === 'gif' && group(T('Bild'), chooser(i.media, (id) => set({ media: id, ...(id !== i.media && { crop: undefined }) })), seg([['fill', T('Füllen')], ['all', T('Ganz zeigen')]], i.show === 'all' ? 'all' : 'fill', (v) => set({ show: v }), T('Darstellung')), i.media && i.show !== 'all' && k.cropper(pic, i.media, i, false, (save) => { const x = { crop: pic.crop }; if (save) set(x); else peek((y) => y.peek(x)); })),
+    i.widget === 'gif' && group(T('Bild'), chooser(i.media, (id) => set({ media: id, ...(id !== i.media && { crop: undefined, fx: undefined }) })), seg([['fill', T('Füllen')], ['all', T('Ganz zeigen')]], i.show === 'all' ? 'all' : 'fill', (v) => set({ show: v }), T('Darstellung')), i.media && i.show !== 'all' && (cut = k.cropper(pic, i.media, i, false, turn)), i.media && fxBox(pic, i.media, turn, cut)),
     i.widget === 'volume' && volForm(k, i, set),
     i.widget === 'battery' && batForm(k, i, set),
     i.widget === 'clock' && h('div', { c: 'row' }, h('span', { c: 'grow' }, T('Sekunden anzeigen')), sw(i.secs, (v) => set({ secs: v }), T('Sekunden anzeigen'))),
