@@ -33,7 +33,7 @@ static class Config
     static readonly object gate = new object();
     static D data;
     static readonly string[] Folders = { "desktop", "docs", "downloads", "pictures", "videos" };
-    static readonly string[] Cmds = { "lock", "mic", "prev", "play", "next", "volup", "voldown", "volmute", "lastgame", "closegame", "dcmic", "dcsound", "dcstream", "dcchannel", "dcserver", "dcleave" };
+    static readonly string[] Cmds = { "lock", "mic", "prev", "play", "next", "volup", "voldown", "volmute", "lastgame", "closegame", "dcmic", "dcsound", "dcstream", "dcchannel", "dcserver", "dcleave", "audioout", "audioin" };
     static readonly string[] Widgets = { "clock", "music", "perf", "volume", "gif" };
 
     public static string Json(object o) { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(o); }
@@ -338,7 +338,8 @@ static class Config
         if (t == "app") ok = Library.Apps.ContainsKey(id) || had.Contains(Key(a));
         else if (t == "game") ok = Library.Games.Exists(delegate(Game g) { return g.Id == id; }) || had.Contains(Key(a));
         else if (t == "folder") ok = Array.IndexOf(Folders, id) >= 0;
-        else if (t == "cmd") ok = Array.IndexOf(Cmds, id) >= 0 || System.Text.RegularExpressions.Regex.IsMatch(id, @"\Adcroom:[0-9]{1,22}\z"); // fester Sprachkanal
+        else if (t == "cmd") ok = Array.IndexOf(Cmds, id) >= 0 || System.Text.RegularExpressions.Regex.IsMatch(id, @"\Adcroom:[0-9]{1,22}\z") // fester Sprachkanal
+            || Sound.IsSwitch(id); // festes Audiogerät
         else if (t == "url")
         {
             Uri u;
@@ -560,13 +561,15 @@ static class Config
 
     public static List<string> Running(Snapshot n)
     {
-        var r = new List<string>();
+        var r = new List<string>(); var sound = new Dictionary<string, string>();
         lock (gate) foreach (D l in J.A(data, "layouts")) foreach (D it in J.A(l, "items"))
         {
             var a = J.O(it, "action");
+            if (J.S(a, "type") == "cmd" && J.S(a, "id").StartsWith("snd")) sound[J.S(it, "id")] = J.S(a, "id");
             App app;
             if (J.S(a, "type") == "app" && Library.Apps.TryGetValue(J.S(a, "id"), out app) && app.Process != "" && n.Names.Contains(app.Process)) r.Add(J.S(it, "id"));
         }
+        try { r.AddRange(Sound.Active(sound)); } catch (Exception e) { Log.Write("Standardgerät: " + e.Message); }
         return r;
     }
 

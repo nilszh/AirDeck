@@ -67,6 +67,16 @@ interface ISimpleAudioVolume
     [PreserveSig] int GetMasterVolume(out float l);
 }
 
+// Setzt das Standardgerät. Dafür gibt es in Windows keinen offiziellen Weg, diese Schnittstelle nutzt die Systemsteuerung selbst.
+// Die ersten zehn Einträge werden nicht gebraucht, müssen aber für die richtige Reihenfolge dastehen.
+[ComImport, Guid("F8679F50-850A-41CF-9C72-430F290290C8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IPolicyConfig
+{
+    void A(); void B(); void C(); void D(); void E(); void F(); void G(); void H(); void I(); void J();
+    [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string id, int role);
+}
+[ComImport, Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9")] class PolicyConfig { }
+
 static class Sound
 {
     [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVariant v);
@@ -75,12 +85,12 @@ static class Sound
 
     public static bool Valid(string id) { return id == "all" || Regex.IsMatch(id, @"\Adev:[\w{}.\-]{1,120}\z") || Regex.IsMatch(id, "\\Aapp:[^\\\\/:*?\"<>|\\x00-\\x1f]{1,80}\\z"); }
 
-    // Alle Ausgabegeräte, die gerade angeschlossen und eingeschaltet sind.
-    static List<IMMDevice> Devices()
+    // Alle Geräte, die gerade angeschlossen und eingeschaltet sind. flow: 0 = Ausgabe, 1 = Mikrofone
+    static List<IMMDevice> Devices(int flow = 0)
     {
         var l = new List<IMMDevice>();
         IMMDeviceCollection all; uint n; IMMDevice d;
-        if (((IMMDeviceEnumerator)new MMDeviceEnumerator()).EnumAudioEndpoints(0, 1, out all) != 0 || all.GetCount(out n) != 0) return l;
+        if (((IMMDeviceEnumerator)new MMDeviceEnumerator()).EnumAudioEndpoints(flow, 1, out all) != 0 || all.GetCount(out n) != 0) return l;
         for (uint i = 0; i < n; i++) if (all.Item(i, out d) == 0) l.Add(d);
         return l;
     }
@@ -93,6 +103,61 @@ static class Sound
         var key = new PropKey { Id = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), Pid = 14 };
         if (d.OpenPropertyStore(0, out p) != 0 || p.GetValue(ref key, out v) != 0) return "";
         try { return v.Type == 31 ? Marshal.PtrToStringUni(v.Value) : ""; } finally { PropVariantClear(ref v); }
+    }
+
+    // ---- Standardgeräte von Windows ----
+    // Eine Taste mit festem Gerät heißt "snd", dann o = Lautsprecher oder i = Mikrofon, dann d = Standardgerät,
+    // c = Standard-Kommunikationsgerät oder b = beides, dann ":" und die Geräte-ID.
+    static readonly Regex Fixed = new Regex(@"\Asnd([oi])([dcb]):([\w{}.\-]{1,120})\z");
+    public static bool IsSwitch(string id) { return Fixed.IsMatch(id); }
+
+    // Rolle 1 = Standardgerät, 2 = Kommunikation
+    static string DefaultId(int flow, int role)
+    {
+        IMMDevice d; string s;
+        return ((IMMDeviceEnumerator)new MMDeviceEnumerator()).GetDefaultAudioEndpoint(flow, role, out d) == 0 && d != null && d.GetId(out s) == 0 ? s : "";
+    }
+
+    public static D Defaults(int flow)
+    {
+        string std = DefaultId(flow, 1), com = DefaultId(flow, 2);
+        var l = new List<object>();
+        foreach (var d in Devices(flow)) { string id; if (d.GetId(out id) == 0) l.Add(J.New("id", id, "name", NameOf(d), "std", id == std, "com", id == com)); }
+        return J.New("devices", l);
+    }
+
+    public static string SetDefault(string what)
+    {
+        var m = Fixed.Match(what);
+        if (!m.Success) throw new Bad(Lang.T("Unbekannter Befehl."));
+        int flow = m.Groups[1].Value == "o" ? 0 : 1;
+        string role = m.Groups[2].Value, id = m.Groups[3].Value;
+        // Nur ein Gerät, das Windows gerade selbst anbietet
+        var dev = Devices(flow).Find(delegate(IMMDevice d) { string s; return d.GetId(out s) == 0 && s == id; });
+        if (dev == null) throw new Bad(Lang.T("Dieses Gerät ist gerade nicht angeschlossen."));
+        lock (gate)
+        {
+            var p = (IPolicyConfig)new PolicyConfig();
+            foreach (int r in role == "d" ? new[] { 0, 1 } : role == "c" ? new[] { 2 } : new[] { 0, 1, 2 })
+                if (p.SetDefaultEndpoint(id, r) != 0) throw new Bad(Lang.T("Windows hat das Gerät nicht umgestellt."));
+        }
+        return (role == "c" ? Lang.T("Kommunikation: ") : flow == 0 ? Lang.T("Lautsprecher: ") : Lang.T("Mikrofon: ")) + NameOf(dev);
+    }
+
+    // Kennungen der Tasten, deren festes Gerät gerade eingestellt ist
+    public static List<string> Active(Dictionary<string, string> keys)
+    {
+        var r = new List<string>();
+        if (keys.Count == 0) return r;
+        string[] now = { DefaultId(0, 1), DefaultId(0, 2), DefaultId(1, 1), DefaultId(1, 2) };
+        foreach (var k in keys)
+        {
+            var m = Fixed.Match(k.Value);
+            if (!m.Success) continue;
+            int at = m.Groups[1].Value == "o" ? 0 : 2; string role = m.Groups[2].Value, id = m.Groups[3].Value;
+            if ((role == "c" || now[at] == id) && (role == "d" || now[at + 1] == id)) r.Add(k.Key);
+        }
+        return r;
     }
 
     static T Get<T>(IMMDevice d) where T : class

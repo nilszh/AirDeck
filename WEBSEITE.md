@@ -6,6 +6,15 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 
 ## Offen
 
+### Nächste Version: Audiogeräte wechseln
+
+- **Art:** neu
+- **Was ist anders:** Neue Tasten wechseln das Standardgerät und das Standard-Kommunikationsgerät von Windows, für Lautsprecher und Mikrofone. Entweder mit einer Auswahl oder fest auf ein bestimmtes Gerät. Eine Taste mit festem Gerät zeigt einen grünen Punkt, solange es eingestellt ist.
+- **Stelle auf der Webseite:** Funktionen
+- **Text Deutsch:** Vom Headset auf die Boxen mit einem Tipp: Wechsle Lautsprecher und Mikrofon, auch getrennt für Anrufe.
+- **Text Englisch:** From headset to speakers with one tap: switch speakers and microphones, separately for calls if you like.
+- **Bild:** keins
+
 ### Nächste Version: eigene Symbole für Tasten
 
 - **Art:** neu

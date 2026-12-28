@@ -71,6 +71,7 @@ static class Actions
 
     public static string Cmd(string id)
     {
+        if (id.StartsWith("snd")) return Sound.SetDefault(id);
         if (id.StartsWith("dcroom:")) return Discord.Go(id.Substring(7));
         switch (id)
         {
@@ -86,6 +87,7 @@ static class Actions
             case "voldown": return Lang.T("Lautstärke ") + Audio.ChangeVolume(-5) + " %";
             case "volmute": { int v = Audio.ToggleMute(0); if (v < 0) throw new Bad(Lang.T("Kein Lautsprecher gefunden.")); return v == 1 ? Lang.T("Sound ist aus") : Lang.T("Sound ist an"); }
             case "dcmic": case "dcsound": case "dcstream": case "dcleave": case "dcchannel": case "dcserver": return Discord.Press(id);
+            case "audioout": case "audioin": throw new Bad(Lang.T("Hier musst du etwas auswählen. Das geht nur mit einer eigenen Taste, nicht in einem Ablauf."));
             case "lastgame":
                 var g = Config.LastGame();
                 if (g == null) throw new Bad(Lang.T("Es wurde noch kein Spiel erkannt."));
@@ -459,6 +461,8 @@ static class Program
             }
             if (path.StartsWith("/api/profile/icon/")) return Pictures.Get(path.Substring(18));
             if (path == "/api/audio") return Sound.Choices();
+            if (path == "/api/audio/out") return Sound.Defaults(0);
+            if (path == "/api/audio/in") return Sound.Defaults(1);
             if (path == "/api/share") return Discord.Choices();
             if (path.StartsWith("/api/share/pic/")) return Discord.Picture(path.Substring(15));
             if (path.StartsWith("/api/share/icon/")) return Discord.Icon(path.Substring(16));
@@ -491,6 +495,7 @@ static class Program
             if (Array.IndexOf(new[] { "one", "pick", "stop" }, how) < 0) throw new Bad(Lang.T("Unbekannter Befehl."));
             return J.New("msg", Discord.Show(how, J.S(b, "key"), J.S(b, "swap") == "True"));
         }
+        if (path == "/api/audio/default") { string done = Sound.SetDefault(J.S(b, "id")); lock (swGate) swTime = 0; return J.New("msg", done); }
         if (path == "/api/voice") return J.New("msg", J.S(b, "how") == "leave" ? Discord.Leave() : Discord.Join(J.S(b, "id"), J.S(b, "swap") == "True"));
         if (path == "/api/switches") return WaitSwitches(J.O(b, "have"));
         if (path == "/api/press")

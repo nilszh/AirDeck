@@ -744,7 +744,7 @@ function lookForm(d, { layout: l }) {
 const CATS = [['app', T('Programm'), 'app'], ['game', T('Spiel'), 'game'], ['url', 'Website', 'globe'], ['folder', T('Ordner'), 'folder'], ['cmd', T('Befehl'), 'lock'], ['dc', 'Discord', 'discord'], ['macro', T('Ablauf'), 'bolt'], ['widget', 'Widget', 'clock']];
 const CAT = Object.fromEntries(CATS.map((c) => [c[0], c]));
 const catOf = (a) => (a.type === 'cmd' && a.id.startsWith('dc') ? 'dc' : a.type);
-const what = (a) => { const k = dk().kit; return a.type === 'url' ? a.id : a.type === 'folder' ? k.FOLDERS[a.id] : a.type === 'cmd' ? (k.isRoom(a) ? a.label : (k.CMDS[a.id] || [a.id])[0]) : a.type === 'macro' ? a.steps.map(what).join(', ') : a.label || a.id; };
+const what = (a) => { const k = dk().kit; return a.type === 'url' ? a.id : a.type === 'folder' ? k.FOLDERS[a.id] : a.type === 'cmd' ? (k.isRoom(a) || k.isSound(a) ? a.label : (k.CMDS[a.id] || [a.id])[0]) : a.type === 'macro' ? a.steps.map(what).join(', ') : a.label || a.id; };
 // Was ein Lautstärke-Widget regelt: Standardgerät, alle, einzelne Geräte oder Programme
 let sound = { devices: [], apps: [] };
 function volForm(k, i, set) {
@@ -785,7 +785,7 @@ async function openPicker(old) {
   const cmds = (dc) => Object.entries(k.CMDS).filter(([id]) => id.startsWith('dc') === dc).map(([id, c]) => ({ type: 'cmd', id, label: c[0], short: c[2], icon: c[1] }));
   const sites = k.SITES.map(([label, id]) => ({ type: 'url', id, label, icon: 'globe' }));
   lay.layouts.forEach((l) => l.items.forEach((i) => { if (i.kind === 'key' && i.action.type === 'url' && !sites.some((x) => x.id === i.action.id)) sites.push({ type: 'url', id: i.action.id, label: k.name(i), icon: 'globe' }); }));
-  const LIB = { app: lib.apps.map((x) => ({ type: 'app', id: x.id, label: x.name, icon: 'app' })), game: lib.games.map((x) => ({ type: 'game', id: x.id, label: x.name, icon: 'game' })), url: sites, folder: Object.entries(k.FOLDERS).map(([id, label]) => ({ type: 'folder', id, label, icon: 'folder' })), cmd: cmds(false), dc: [...cmds(true), { type: 'cmd', id: 'dcroom', label: k.roomName(oldKey && k.isRoom(oldKey.action) ? oldKey.action : { id: '' }), icon: 'room', ask: true }] };
+  const LIB = { app: lib.apps.map((x) => ({ type: 'app', id: x.id, label: x.name, icon: 'app' })), game: lib.games.map((x) => ({ type: 'game', id: x.id, label: x.name, icon: 'game' })), url: sites, folder: Object.entries(k.FOLDERS).map(([id, label]) => ({ type: 'folder', id, label, icon: 'folder' })), cmd: [...cmds(false), { type: 'cmd', id: 'snd', label: k.soundName(oldKey && k.isSound(oldKey.action) ? oldKey.action : { id: '' }), icon: 'speaker', ask: sounds, mine: k.isSound }], dc: [...cmds(true), { type: 'cmd', id: 'dcroom', label: k.roomName(oldKey && k.isRoom(oldKey.action) ? oldKey.action : { id: '' }), icon: 'room', ask: (then) => rooms('', then), mine: k.isRoom }] };
   const same = (a, b) => a.type === b.type && a.id === b.id, step = (x) => ({ type: x.type, id: x.id, label: x.label });
   let done = false;
   const place = (x) => { done = true; $('dlg').close(); act((y) => y.place(x)); };
@@ -804,7 +804,20 @@ async function openPicker(old) {
       ...(rows.length ? [] : [h('p', { c: 'extra dim small' }, j.channels ? T('Auf diesem Server gibt es keinen Sprachkanal für dich.') : T('Du bist auf keinem Server.'))]));
     list.scrollTop = 0;
   }
-  const opt = (cat, x, tag) => h('button', { type: 'button', c: 'opt', 'aria-pressed': String(!!oldKey && (x.ask ? k.isRoom(oldKey.action) : same(oldKey.action, x))), onclick: () => (x.ask ? rooms('', (r) => key('dc', r)) : key(cat, x)) }, face(cat, x), h('span', { c: 'grow cut' }, x.label), tag && h('span', { c: 'dim small' }, tag));
+  // Festes Audiogerät: erst wofür, dann das Gerät
+  function sounds(then) {
+    round++;
+    const show = (back, title, rows) => { list.replaceChildren(h('div', { c: 'row', s: 'padding:0 10px 8px' }, btn(T('Zurück'), '', back), h('h3', { c: 'grow cut' }, title)), ...rows); list.scrollTop = 0; };
+    const row = (icon, text, on, onclick) => h('button', { type: 'button', c: 'opt', 'aria-pressed': String(!!on), onclick }, face('cmd', { icon }), h('span', { c: 'grow cut' }, text));
+    show(() => fill(), T('Was umschalten?'), k.SOUNDS.map(([what, text]) => row(what[0] === 'o' ? 'speaker' : 'desk', text, oldKey && String(oldKey.action.id).startsWith('snd' + what), async () => {
+      const mine = ++round;
+      let j;
+      try { j = await api(what[0] === 'o' ? 'audio/out' : 'audio/in'); } catch (e) { return say(e.message); }
+      if (mine !== round) return;
+      show(() => sounds(then), text, j.devices.length ? j.devices.map((x) => { const r = k.soundOf(x, what); return row(r.icon, x.name, oldKey && oldKey.action.id === r.id, () => then(r)); }) : [h('p', { c: 'extra dim small' }, T('Kein Gerät gefunden.'))]);
+    })));
+  }
+  const opt = (cat, x, tag) => h('button', { type: 'button', c: 'opt', 'aria-pressed': String(!!oldKey && (x.ask ? x.mine(oldKey.action) : same(oldKey.action, x))), onclick: () => (x.ask ? x.ask((r) => key(cat, r)) : key(cat, x)) }, face(cat, x), h('span', { c: 'grow cut' }, x.label), tag && h('span', { c: 'dim small' }, tag));
   const wid = (w) => h('button', { type: 'button', onclick: () => place({ kind: 'widget', widget: w, ...(w === 'gif' && { show: 'fill', media: ids[0] || '' }) }) }, ic(WICON[w]), k.WIDGETS[w]);
   const cats = h('div', { c: 'cats', role: 'group', 'aria-label': T('Art') }), list = h('div', { c: 'list' });
   const search = h('input', { type: 'search', placeholder: T('Alles durchsuchen'), 'aria-label': T('Alles durchsuchen'), oninput: () => { st.q = search.value.trim().toLowerCase(); fill(); } });
@@ -831,11 +844,11 @@ async function openPicker(old) {
     if (st.cat === 'widget') return list.replaceChildren(h('div', { c: 'wids' }, Object.keys(k.WIDGETS).map(wid)));
     if (st.cat === 'macro') {
       const src = Object.entries(LIB).flatMap(([c, a]) => a.filter((x) => !k.PICKS.includes(x.id)).map((x) => [c, x]));
-      st.steps.forEach((s) => { if (!src.some(([, x]) => same(s, x))) src.unshift([catOf(s), { ...s, label: k.isRoom(s) ? k.roomName(s) : s.label || s.id, icon: k.isRoom(s) ? 'room' : k.TYPE_ICON[s.type] || 'app', keep: s }]); });
+      st.steps.forEach((s) => { if (!src.some(([, x]) => same(s, x))) src.unshift([catOf(s), { ...s, label: k.isRoom(s) ? k.roomName(s) : k.isSound(s) ? k.soundName(s) : s.label || s.id, icon: k.isRoom(s) ? 'room' : k.isSound(s) ? 'speaker' : k.TYPE_ICON[s.type] || 'app', keep: s }]); });
       const n = st.steps.length;
       list.replaceChildren(h('p', { c: 'dim small', s: 'padding:0 10px 6px' }, T('Klick an, was nacheinander passieren soll. Bis zu zehn Schritte.')), ...src.map(([c, x]) => {
         const at = st.steps.findIndex((s) => same(s, x));
-        return h('button', { type: 'button', c: 'opt', 'aria-pressed': String(at >= 0), onclick: () => { if (at >= 0) st.steps.splice(at, 1); else if (st.steps.length >= 10) return say(T('Mehr als zehn Schritte sind nicht möglich.')); else if (x.ask) return rooms('', (r) => { if (!st.steps.some((s) => same(s, r))) st.steps.push(step(r)); fill(); }); else st.steps.push(step(x.keep || x)); fill(); } }, face(c, x), h('span', { c: 'grow cut' }, x.label), at >= 0 && h('span', { c: 'num' }, at + 1));
+        return h('button', { type: 'button', c: 'opt', 'aria-pressed': String(at >= 0), onclick: () => { if (at >= 0) st.steps.splice(at, 1); else if (st.steps.length >= 10) return say(T('Mehr als zehn Schritte sind nicht möglich.')); else if (x.ask) return x.ask((r) => { if (!st.steps.some((s) => same(s, r))) st.steps.push(step(r)); fill(); }); else st.steps.push(step(x.keep || x)); fill(); } }, face(c, x), h('span', { c: 'grow cut' }, x.label), at >= 0 && h('span', { c: 'num' }, at + 1));
       }), h('div', { c: 'extra stick' }, btn(!n ? T('Noch kein Schritt gewählt') : n === 1 ? T('Ablauf mit 1 Schritt übernehmen') : T('Ablauf mit ') + n + T(' Schritten übernehmen'), '', () => key('macro', { label: T('Ablauf'), icon: 'bolt', action: { type: 'macro', steps: st.steps } }, oldKey && old.action.type === 'macro' ? old.name : ''), 'pri', { disabled: !n })));
       list.scrollTop = top;
       return;
