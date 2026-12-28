@@ -60,6 +60,8 @@ Schließt du das Fenster, läuft AirDeck neben der Uhr weiter. Beenden kannst du
 
 ![AirDeck am PC: das Deck im Querformat, rechts die Anzahl der Tasten und die Farben](bilder/pc-quer.jpg)
 
+![AirDeck am PC: das Symbol einer Taste wählen, mit eigenen Bildern, dem Symbol aus einer .exe und den eingebauten Symbolen](bilder/pc-symbol.jpg)
+
 ## Sicherheit
 
 - Nur gekoppelte Geräte dürfen etwas auslösen. Koppeln geht nur, solange das Fenster „Handy koppeln“ am PC offen ist.

@@ -60,6 +60,8 @@ If you close the window, AirDeck keeps running next to the clock. To quit, right
 
 ![AirDeck on the PC: the deck in landscape, with the number of buttons and the colors on the right](bilder/pc-quer-en.jpg)
 
+![AirDeck on the PC: choosing an icon for a button, with your own pictures, the icon from an .exe file, and the built-in icons](bilder/pc-symbol-en.jpg)
+
 ## Security
 
 - Only paired devices can trigger anything. Pairing only works while the pairing window is open on the PC.
