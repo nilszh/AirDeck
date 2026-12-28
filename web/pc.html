@@ -457,7 +457,7 @@ new ResizeObserver(fitPreview).observe($('box'));
 // Schmale Leiste: in kleinen Fenstern von selbst, sonst über den Knopf. Die Seiten gleiten an ihren neuen Platz, die alte Leiste blendet als Kopie aus.
 const narrow = matchMedia('(max-width:1080px)'); // passt zu DeckWindow.Widen
 let folded = false;
-try { folded = localStorage.getItem('folded') === '1'; } catch {}
+try { folded = localStorage.getItem('folded') === '1'; wide = localStorage.getItem('pcWide') === '1'; } catch {}
 function drawFold() {
   const small = narrow.matches || folded, t = small ? T('Leiste ausklappen') : T('Leiste einklappen'), b = $('fold');
   b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-expanded', String(!small));
@@ -492,6 +492,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 function turn90(v) {
   const s = $('shell'), high = s.offsetHeight;
   wide = v;
+  try { localStorage.setItem('pcWide', v ? '1' : ''); } catch {}
   if (dk() && dk().now() && dk().now().moving) dk().clear();
   drawViews(); fitPreview();
   if (calm.matches || !high || !s.offsetWidth) return;

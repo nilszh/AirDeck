@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -70,6 +71,18 @@ static class Config
     {
         get { lock (gate) { int n = J.I(data, "scale"); return Array.IndexOf(Scales, n) < 0 ? 100 : n; } }
         set { if (Array.IndexOf(Scales, value) < 0) throw new Bad(Lang.T("Diese Größe gibt es nicht.")); lock (gate) { data["scale"] = value; Save(); } }
+    }
+    // Lage des PC-Fensters beim letzten Mal in Pixeln. Leer, wenn es noch keine gibt.
+    public static Rectangle Place { get { lock (gate) { var w = J.O(data, "window"); return w == null ? Rectangle.Empty : new Rectangle(J.I(w, "x"), J.I(w, "y"), J.I(w, "w"), J.I(w, "h")); } } }
+    public static bool Big { get { lock (gate) return J.S(J.O(data, "window"), "max") == "True"; } }
+    public static void SetPlace(Rectangle r, bool big)
+    {
+        lock (gate)
+        {
+            if (r == Place && big == Big) return;
+            data["window"] = J.New("x", r.X, "y", r.Y, "w", r.Width, "h", r.Height, "max", big);
+            Save();
+        }
     }
     public static void SetLang(bool en) { lock (gate) { Lang.En = en; data["lang"] = Lang.Code; StockNames(); Save(); } }
 

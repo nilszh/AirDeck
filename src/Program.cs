@@ -141,7 +141,7 @@ static class Program
     static void OpenPage()
     {
         if (window == null || window.IsDisposed) { window = new DeckWindow(Page, OpenBrowser); window.Show(); }
-        if (window.WindowState == FormWindowState.Minimized) window.WindowState = FormWindowState.Normal;
+        window.Raise();
         window.Activate();
         Native.Focus(window.Handle);
         Updates.Search(false);

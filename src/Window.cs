@@ -63,11 +63,39 @@ class DeckWindow : Form
         Icon = Program.Symbol(SystemInformation.IconSize);
         BackColor = Color.FromArgb(15, 17, 19);
         using (var g = CreateGraphics()) dpi = g.DpiX / 96f;
-        var area = Screen.PrimaryScreen.WorkingArea;
-        Size = new Size(Math.Min((int)(1280 * dpi), area.Width), Math.Min((int)(940 * dpi), area.Height));
+        StartPosition = FormStartPosition.Manual;
+        Bounds = Start(Config.Place);
         Zoom();
-        StartPosition = FormStartPosition.CenterScreen;
+        big = Config.Big;
+        if (big) WindowState = FormWindowState.Maximized;
+        ready = true;
     }
+
+    bool big, ready; // big: zuletzt maximiert, gilt auch, während das Fenster minimiert ist
+
+    // Öffnet dort, wo das Fenster zuletzt war. Ist die Titelleiste dort nicht mehr zu erreichen, etwa weil ein Bildschirm fehlt, kommt es in die Mitte.
+    Rectangle Start(Rectangle last)
+    {
+        if (last.Width > 0 && last.Height > 0)
+            foreach (var s in Screen.AllScreens)
+            {
+                var top = Rectangle.Intersect(s.WorkingArea, new Rectangle(last.X, last.Y, last.Width, (int)(30 * dpi)));
+                if (top.Width >= 120 * dpi && top.Height >= 15 * dpi) return last;
+            }
+        else last.Size = new Size((int)(1280 * dpi), (int)(940 * dpi));
+        var area = Screen.PrimaryScreen.WorkingArea;
+        int w = Math.Min(last.Width, area.Width), h = Math.Min(last.Height, area.Height);
+        return new Rectangle(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h);
+    }
+
+    void Remember()
+    {
+        if (!ready) return;
+        try { Config.SetPlace(WindowState == FormWindowState.Normal ? Bounds : RestoreBounds, big); } catch (Exception e) { Log.Write("Fenster merken: " + e.Message); }
+    }
+
+    // Holt das Fenster aus der Taskleiste zurück, so groß wie vorher.
+    public void Raise() { if (WindowState == FormWindowState.Minimized) WindowState = big ? FormWindowState.Maximized : FormWindowState.Normal; }
 
     // Übernimmt die Größe aus den Einstellungen. Größer dargestellt braucht das Fenster auch mehr Platz.
     public void Zoom()
@@ -160,11 +188,13 @@ class DeckWindow : Form
     void Fail(string why) { Log.Write("Fenster: " + why); BeginInvoke((Action)delegate { Close(); failed(); }); }
 
     void Fit() { if (view != null && WindowState != FormWindowState.Minimized) view.SetBounds(new Box { Right = ClientSize.Width, Bottom = ClientSize.Height }); }
-    protected override void OnResize(EventArgs e) { base.OnResize(e); Fit(); }
+    protected override void OnResize(EventArgs e) { base.OnResize(e); if (ready && WindowState != FormWindowState.Minimized) big = WindowState == FormWindowState.Maximized; Fit(); }
+    protected override void OnResizeEnd(EventArgs e) { base.OnResizeEnd(e); Remember(); }
     protected override void OnMove(EventArgs e) { base.OnMove(e); if (view != null) view.ParentMoved(); }
     protected override void OnActivated(EventArgs e) { base.OnActivated(e); if (view != null) try { view.MoveFocus(0); } catch { } }
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
+        Remember();
         // Seite wirklich schließen: Koppeln geht nur, solange sie offen ist.
         if (view != null) { try { view.Close(); } catch { } view = null; }
         base.OnFormClosing(e);
