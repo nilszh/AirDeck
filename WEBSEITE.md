@@ -6,7 +6,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 
 ## Offen
 
-### Nächste Version: Audiogeräte wechseln
+### 1.23.0: Audiogeräte wechseln
 
 - **Art:** neu
 - **Was ist anders:** Neue Tasten wechseln das Standardgerät und das Standard-Kommunikationsgerät von Windows, für Lautsprecher und Mikrofone. Entweder mit einer Auswahl oder fest auf ein bestimmtes Gerät. Eine Taste mit festem Gerät zeigt einen grünen Punkt, solange es eingestellt ist.
@@ -15,7 +15,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** From headset to speakers with one tap: switch speakers and microphones, separately for calls if you like.
 - **Bild:** keins
 
-### Nächste Version: eigene Symbole für Tasten
+### 1.23.0: eigene Symbole für Tasten
 
 - **Art:** neu
 - **Was ist anders:** Am PC lässt sich das Symbol jeder Taste ändern: ein eigenes Bild oder eins der eingebauten Symbole.
