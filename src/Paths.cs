@@ -8,7 +8,7 @@ using Microsoft.Win32;
 // --test=ORDNER legt alles in einen eigenen Ordner, damit Tests die echte Installation nicht berühren.
 static class Paths
 {
-    public const string Version = "1.23.1";
+    public const string Version = "1.24.0";
     public static bool Portable;
     public static bool Lan; // --lan: Auch der Testbetrieb ist im Heimnetz erreichbar, sonst nur auf diesem PC.
     public static bool FakeDiscord; // Der Testbetrieb spricht mit einem nachgebauten Discord, mit --discord mit dem echten.

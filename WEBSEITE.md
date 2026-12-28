@@ -6,7 +6,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 
 ## Offen
 
-### Nächste Version: Akkus anzeigen
+### 1.24.0: Akkus anzeigen
 
 - **Art:** neu
 - **Was ist anders:** Neues Widget „Akkus“ mit den Akkuständen von Maus, Headset, Tastatur, Controller oder Handy, auch als einzelne Kachel für ein Gerät. Fünf Stile zur Wahl, zum Beispiel Liste, Balken oder Ring. Dafür muss zusätzlich das kostenlose Programm BatteryHub installiert sein. AirDeck geht dafür nicht ins Internet.
@@ -15,7 +15,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** See at a glance how much charge your mouse, headset, and controller have left. Works together with the free program BatteryHub.
 - **Bild:** keins
 
-### Nächste Version: Fenster merkt sich seinen Platz
+### 1.24.0: Fenster merkt sich seinen Platz
 
 - **Art:** geändert
 - **Was ist anders:** Das PC-Fenster öffnet wieder an derselben Stelle und in derselben Größe, auch die Ansicht Hoch- oder Querformat bleibt.

@@ -7,7 +7,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("AirDeck Setup")]
-[assembly: AssemblyVersion("1.23.1.0")]
+[assembly: AssemblyVersion("1.24.0.0")]
 
 // Installiert AirDeck für den angemeldeten Benutzer, ohne Administratorrechte.
 static class Setup
