@@ -188,7 +188,7 @@ details{border-top:1px solid var(--line);padding-top:6px}
 summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-weight:600;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
 summary svg{transition:transform .15s;color:var(--dim)}
-details[open] summary svg{transform:rotate(180deg)}
+details[open]>summary svg{transform:rotate(180deg)}
 details>.form{padding:6px 0 4px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:174px;overflow:auto}
