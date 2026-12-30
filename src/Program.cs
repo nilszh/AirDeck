@@ -73,8 +73,10 @@ static class Actions
     {
         if (id.StartsWith("snd")) return Sound.SetDefault(id);
         if (id.StartsWith("dcroom:")) return Discord.Go(id.Substring(7));
+        if (id.StartsWith("obs")) return Obs.Press(id);
         switch (id)
         {
+            case "shutdown": case "restart": case "hibernate": case "screenshot": return Power.Do(id);
             case "lock": Native.LockWorkStation(); return Lang.T("PC gesperrt");
             case "mic":
                 int m = Audio.ToggleMute(1);
@@ -202,6 +204,7 @@ static class Program
             int w, io; ThreadPool.GetMinThreads(out w, out io); ThreadPool.SetMinThreads(Math.Max(w, 32), io); // wartende Geräte sollen niemanden aufhalten
             Watcher.Start();
             Discord.Start();
+            Obs.Start();
             var t = new Thread(delegate()
             {
                 while (true)
@@ -278,7 +281,7 @@ static class Program
                 string path = rl[1].Split('?')[0];
                 bool loop = IPAddress.IsLoopback(ip);
                 // Große Dateien nur von gekoppelten Handys annehmen.
-                if (len < 0 || len > (path == "/api/gifs" && Allowed(h, loop) ? Gifs.MaxBytes : 262144)) { Send(s, 413, "text/plain", Lang.T("zu groß")); return; }
+                if (len < 0 || len > (path == "/api/gifs" && Allowed(h, loop) ? Gifs.MaxBytes : path == Restoring && Local(h, loop) ? Backup.MaxBytes : 262144)) { Send(s, 413, "text/plain", Lang.T("zu groß")); return; }
                 var body = new byte[len];
                 for (int n = 0; n < len; ) { int r = one.Read(body, n, len - n); if (r <= 0) return; n += r; }
                 Route(s, rl[0], path, h, loop, body);
@@ -297,6 +300,8 @@ static class Program
         s.Write(h, 0, h.Length); s.Write(b, 0, b.Length); s.Flush();
     }
 
+    const string Restoring = "/api/admin/restore"; // die ZIP-Datei einer Sicherung, nur am PC selbst
+
     static string Head(Dictionary<string, string> h, string k) { string v; return h.TryGetValue(k, out v) ? v : ""; }
 
     static bool Here(Dictionary<string, string> h, bool loop) { string host = Head(h, "Host"); return loop && (host == "localhost:" + Port || host == "127.0.0.1:" + Port); }
@@ -311,6 +316,7 @@ static class Program
         bool here = Here(h, loop);
         if (method == "GET" && !path.StartsWith("/api/"))
         {
+            if (path == "/wach.mp4") { Send(s, 200, "video/mp4", Web("wach.mp4")); return; }
             if (path == "/icon.png") { Send(s, 200, "image/png", Web("icon.png")); return; }
             string f = path == "/" ? "app.html" : path == "/qr.js" ? "qr.js" : path == "/lang.js" ? "lang.js" : path == "/pc" && here ? "pc.html" : null;
             if (f == null) Send(s, 404, "text/plain", Lang.T("Nicht gefunden"));
@@ -321,12 +327,13 @@ static class Program
         string origin = Head(h, "Origin");
         if (origin != "" && origin != "http://" + host) { Send(s, 403, "text/plain", "Fremde Seite"); return; }
         bool local = Local(h, loop);
-        string body = path == "/api/gifs" ? "" : Encoding.UTF8.GetString(raw);
+        string body = path == "/api/gifs" || path == Restoring ? "" : Encoding.UTF8.GetString(raw);
         try
         {
             if (!local && method == "POST" && !Config.Edit && Allowed(h, loop) && Array.IndexOf(new[] { "/api/layouts", "/api/gifs", "/api/gifs/delete", "/api/lang" }, path) >= 0) throw new Bad(Lang.T("Das Deck lässt sich nur am PC ändern."));
             object r;
             if (path == "/api/pair" && method == "POST") r = Pair(Config.Parse(body));
+            else if (local && path == Restoring && method == "POST") { Backup.Restore(raw); r = J.New("ok", true); }
             else if (local && path.StartsWith("/api/admin")) r = AdminApi(path, method, Config.Parse(body));
             else if (path == "/api/gifs" && method == "POST" && Allowed(h, loop)) r = J.New("id", Gifs.Add(raw));
             else if (Allowed(h, loop)) r = Api(path, method, Config.Parse(body), local ? "" : Token(h));
@@ -374,6 +381,8 @@ static class Program
             else if (path == "/api/admin/device") Config.SetDevice(J.S(b, "id"), J.S(b, "name"), J.S(b, "layout"));
             else if (path == "/api/admin/auto") Config.Auto = J.S(b, "on") == "True";
             else if (path == "/api/admin/bar") Config.Bar = J.S(b, "on") == "True";
+            else if (path == "/api/admin/awake") Config.Awake = J.S(b, "on") == "True";
+            else if (path == "/api/admin/obs") Obs.Setup(b);
             else if (path == "/api/admin/edit") Config.Edit = J.S(b, "on") == "True";
             else if (path == "/api/admin/scale") { Config.Scale = J.I(b, "scale"); ui.BeginInvoke((Action)delegate { if (Own) window.Zoom(); }); }
             else if (path == "/api/admin/widen") ui.BeginInvoke((Action)delegate { if (Own) window.Widen(); });
@@ -399,12 +408,13 @@ static class Program
             else return null;
             return J.New("ok", true);
         }
+        if (path == "/api/admin/backup") return Backup.Make();
         if (path != "/api/admin") return null;
         var r = Config.Admin();
         var n = Watcher.Now;
         var names = new List<string>(n.Names);
         names.Sort(StringComparer.OrdinalIgnoreCase);
-        r["pc"] = Config.PcName(); r["processes"] = names; r["layout"] = n.Layout; r["why"] = n.Why; r["games"] = Library.Games.Count; r["autostart"] = Paths.Autostart; r["version"] = Paths.Version; r["lang"] = Lang.Code; r["scale"] = Own ? Config.Scale : 0; r["discord"] = Discord.Info(); r["update"] = Updates.Info();
+        r["pc"] = Config.PcName(); r["processes"] = names; r["layout"] = n.Layout; r["why"] = n.Why; r["games"] = Library.Games.Count; r["autostart"] = Paths.Autostart; r["version"] = Paths.Version; r["lang"] = Lang.Code; r["scale"] = Own ? Config.Scale : 0; r["discord"] = Discord.Info(); r["obs"] = Obs.Info(); r["update"] = Updates.Info();
         return r;
     }
 
@@ -421,7 +431,8 @@ static class Program
             if (swTime == 0 || Environment.TickCount - swTime >= 100) { swMic = OnOff(1); swSound = OnOff(0); try { swVolume = Audio.Volume(); } catch { swVolume = -1; } swTime = Environment.TickCount; }
             // Einzelne Geräte und Programme zu fragen dauert länger, deshalb seltener.
             if (volTime == 0 || Environment.TickCount - volTime >= 400) { try { swVols = Sound.Levels(Config.Volumes()); } catch (Exception e) { swVols = new Dictionary<string, int>(); Log.Write("Lautstärke: " + e.Message); } try { swMutes = Sound.On(Config.Mutes()); } catch (Exception e) { swMutes = new Dictionary<string, int>(); Log.Write("Stummschalten: " + e.Message); } volTime = Environment.TickCount; }
-            var r = J.New("mic", swMic, "volmute", swSound, "dcmic", Discord.Mic, "dcsound", Discord.Sound, "dcstream", Discord.Stream, "volume", swVolume);
+            var r = J.New("mic", swMic, "volmute", swSound, "dcmic", Discord.Mic, "dcsound", Discord.Sound, "dcstream", Discord.Stream, "obsrec", Obs.Rec, "obsstream", Obs.Live, "volume", swVolume);
+            foreach (var id in Config.ObsKeys()) r[id] = Obs.State(id);
             foreach (var v in swVols) r["vol:" + v.Key] = v.Value;
             foreach (var v in swMutes) r["mute:" + v.Key] = v.Value;
             return r;
@@ -465,6 +476,7 @@ static class Program
             if (path == "/api/battery") return Batteries.Now(true);
             if (path == "/api/audio/out") return Sound.Defaults(0);
             if (path == "/api/audio/in") return Sound.Defaults(1);
+            if (path == "/api/obs") return Obs.Choices();
             if (path == "/api/share") return Discord.Choices();
             if (path.StartsWith("/api/share/pic/")) return Discord.Picture(path.Substring(15));
             if (path.StartsWith("/api/share/icon/")) return Discord.Icon(path.Substring(16));
@@ -479,7 +491,7 @@ static class Program
                 var n = Watcher.Now;
                 string own = Config.DeviceLayout(token);
                 var sw = Switches();
-                return J.New("v", WebVersion(), "pc", Config.PcName(), "rev", Config.Rev(), "layout", own == "" ? n.Layout : own, "why", own == "" ? n.Why : Lang.T("am PC für dieses Gerät eingestellt"), "own", own, "auto", Config.Auto, "bar", Config.Bar, "edit", Config.Edit, "running", Config.Running(n), "cpu", n.Cpu, "ram", n.Ram,
+                return J.New("v", WebVersion(), "pc", Config.PcName(), "rev", Config.Rev(), "layout", own == "" ? n.Layout : own, "why", own == "" ? n.Why : Lang.T("am PC für dieses Gerät eingestellt"), "own", own, "auto", Config.Auto, "bar", Config.Bar, "edit", Config.Edit, "awake", Config.Awake, "running", Config.Running(n), "cpu", n.Cpu, "ram", n.Ram,
                     "gpu", n.Gpu, "gpuTemp", n.GpuTemp, "volume", sw["volume"], "title", n.Title, "artist", n.Artist, "playing", n.Playing,
                     // 1 = an, 0 = aus, -1 = unbekannt
                     "game", n.GamePid != 0 ? n.GameName : "", "sw", sw, "bat", Config.HasWidget("battery") ? Batteries.Now(false) : null);
@@ -505,12 +517,15 @@ static class Program
             string name;
             var a = Config.FindAction(J.S(b, "id"), out name);
             if (a == null) throw new Bad(Lang.T("Diese Taste gibt es nicht mehr."));
+            // Was den PC ausschaltet, braucht ein Ja vom Gerät.
+            if (J.S(b, "sure") != "True" && Config.Any(a, Power.Ends)) throw new Bad(Lang.T("Dafür fehlt die Rückfrage am Gerät. Lade das Deck dort neu."));
+            if (J.S(a, "type") == "cmd" && J.S(a, "id") == "obsstream" && b.ContainsKey("on")) return J.New("msg", Obs.Stream(J.S(b, "on") == "True"));
             string[] mute; // bestimmte Lautsprecher oder Mikrofone, die Auswahl steht am PC
             if (Config.Mutes().TryGetValue(J.S(b, "id"), out mute))
             {
                 int on = Sound.Toggle(mute);
                 lock (swGate) volTime = 0;
-                if (on < 0) throw new Bad(Lang.T("Dieses Gerät ist gerade nicht angeschlossen."));
+                if (on < 0) throw new Bad(Array.Exists(mute, delegate(string t) { return t.StartsWith("app:"); }) ? Lang.T("Hier gibt es gerade nichts stummzuschalten. Das Gerät ist aus oder das Programm hat keinen Ton.") : Lang.T("Dieses Gerät ist gerade nicht angeschlossen."));
                 return J.New("msg", mute[0] == "1" ? on == 1 ? Lang.T("Mikrofon ist an") : Lang.T("Mikrofon ist aus") : on == 1 ? Lang.T("Sound ist an") : Lang.T("Sound ist aus"));
             }
             return J.New("msg", Actions.Run(a, name));

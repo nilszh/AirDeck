@@ -16,17 +16,35 @@ static class Pictures
     {
         const string head = "data:image/png;base64,";
         byte[] b = null;
-        try
-        {
-            if (data.StartsWith(head)) b = Convert.FromBase64String(data.Substring(head.Length));
-            if (b != null) using (var m = new MemoryStream(b)) using (var i = Image.FromStream(m)) if (i.Width > 512 || i.Height > 512 || i.RawFormat.Guid != System.Drawing.Imaging.ImageFormat.Png.Guid) b = null;
-        }
-        catch { b = null; }
-        if (b == null) throw new Bad(Lang.T("Das Bild lässt sich nicht lesen. Nimm ein PNG oder JPG."));
+        try { if (data.StartsWith(head)) b = Convert.FromBase64String(data.Substring(head.Length)); } catch (FormatException) { }
+        if (b == null || !Good(b)) throw new Bad(Lang.T("Das Bild lässt sich nicht lesen. Nimm ein PNG oder JPG."));
         Directory.CreateDirectory(dir);
         string id = Guid.NewGuid().ToString("N");
         File.WriteAllBytes(At(id), b);
         return id;
+    }
+
+    static bool Good(byte[] b)
+    {
+        try { using (var m = new MemoryStream(b)) using (var i = Image.FromStream(m)) return i.Width <= 512 && i.Height <= 512 && i.RawFormat.Guid == System.Drawing.Imaging.ImageFormat.Png.Guid; }
+        catch { return false; }
+    }
+
+    // Aus einer Sicherung, mit der alten Kennung
+    public static void Put(string id, Func<byte[]> read)
+    {
+        if (!name.IsMatch(id) || Has(id)) return;
+        var b = read();
+        if (!Good(b)) return;
+        Directory.CreateDirectory(dir);
+        File.WriteAllBytes(At(id), b);
+    }
+
+    public static List<string> List()
+    {
+        var l = new List<string>();
+        if (Directory.Exists(dir)) foreach (var f in Directory.GetFiles(dir, "*.png")) if (name.IsMatch(Path.GetFileNameWithoutExtension(f))) l.Add(Path.GetFileNameWithoutExtension(f));
+        return l;
     }
 
     public static Blob Get(string id) { return name.IsMatch(id) && File.Exists(At(id)) ? new Blob { Data = File.ReadAllBytes(At(id)), Type = "image/png" } : null; }

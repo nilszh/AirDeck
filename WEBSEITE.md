@@ -2,9 +2,63 @@
 
 Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in einem eigenen Repo, das nur nilszh ändern kann.
 
-**Webseite ist auf dem Stand von:** 1.19.0
+**Webseite ist auf dem Stand von:** 1.25.2
 
 ## Offen
+
+### 1.27.0: OBS steuern
+
+- **Art:** neu
+- **Was ist anders:** Tasten wechseln in OBS die Szene, blenden Quellen ein und aus und starten oder beenden Aufnahme und Stream. Sie zeigen den aktuellen Stand. AirDeck spricht dafür nur auf demselben PC mit OBS. In OBS muss der WebSocket-Server eingeschaltet sein.
+- **Stelle auf der Webseite:** Funktionen und Datenschutz
+- **Text Deutsch:** Steuere OBS vom Handy aus: Szenen, Quellen, Aufnahme und Stream. Jede Taste zeigt, was gerade läuft.
+- **Text Englisch:** Control OBS from your phone: scenes, sources, recording, and stream. Each button shows what is currently active.
+- **Bild:** keins
+
+### 1.27.0: Timer und Stoppuhr
+
+- **Art:** neu
+- **Was ist anders:** Zwei neue Widgets. Ein abgelaufener Timer blinkt und piept am Gerät, solange das Deck offen ist.
+- **Stelle auf der Webseite:** Funktionen, bei den Widgets
+- **Text Deutsch:** Timer und Stoppuhr direkt auf dem Deck. Ist die Zeit um, blinkt und piept dein Handy.
+- **Text Englisch:** Timer and stopwatch right on the deck. When time is up, your phone flashes and beeps.
+- **Bild:** keins
+
+### 1.27.0: Display bleibt an
+
+- **Art:** neu
+- **Was ist anders:** Solange das Deck offen ist, geht das Display am Handy oder Tablet nicht von selbst aus. Das beginnt nach dem ersten Tippen, braucht mehr Akku und ist unter „Geräte“ abschaltbar.
+- **Stelle auf der Webseite:** Funktionen
+- **Text Deutsch:** Dein Deck bleibt sichtbar: Das Display geht nicht von selbst aus, solange es offen ist.
+- **Text Englisch:** Your deck stays visible: the display does not turn off by itself while it is open.
+- **Bild:** keins
+
+### 1.27.0: Sichern und Wiederherstellen
+
+- **Art:** neu
+- **Was ist anders:** Layouts, Bilder, Regeln und Einstellungen lassen sich in eine Datei sichern und zurückholen. Gekoppelte Geräte und Zugänge sind nicht dabei.
+- **Stelle auf der Webseite:** Funktionen
+- **Text Deutsch:** Sichere Layouts, Bilder und Einstellungen in einer Datei und hol sie zurück, auch auf einem neuen PC.
+- **Text Englisch:** Save your layouts, pictures, and settings to a file and restore them, even on a new PC.
+- **Bild:** keins
+
+### 1.27.0: PC ausschalten und Screenshot
+
+- **Art:** neu
+- **Was ist anders:** Neue Befehle: Herunterfahren, Neustart, Ruhezustand (jeweils mit Rückfrage) und Screenshot in den Ordner „Bilder“.
+- **Stelle auf der Webseite:** Funktionen
+- **Text Deutsch:** Fahr den PC vom Sofa aus herunter oder mach einen Screenshot. Vor dem Ausschalten fragt AirDeck nach.
+- **Text Englisch:** Shut down your PC from the couch or take a screenshot. AirDeck asks before turning anything off.
+- **Bild:** keins
+
+### 1.27.0: einzelnes Programm stummschalten
+
+- **Art:** neu
+- **Was ist anders:** Die Taste „Sound an / aus“ schaltet auf Wunsch nur ein bestimmtes Programm stumm.
+- **Stelle auf der Webseite:** Funktionen, bei den Audiogeräten
+- **Text Deutsch:** Schalte nur ein Programm stumm, zum Beispiel die Musik.
+- **Text Englisch:** Mute just one program, such as your music.
+- **Bild:** keins
 
 ### 1.26.0: bestimmte Geräte stummschalten
 
@@ -13,149 +67,6 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Stelle auf der Webseite:** Funktionen, bei den Audiogeräten
 - **Text Deutsch:** Schalte einzelne Lautsprecher und Mikrofone stumm oder alle auf einmal.
 - **Text Englisch:** Mute individual speakers and microphones, or all of them at once.
-- **Bild:** keins
-
-### 1.25.0: Bilder und GIFs anpassen
-
-- **Art:** neu
-- **Was ist anders:** Helligkeit, Kontrast, Sättigung und Farbtemperatur von Bildern und GIFs sind einstellbar, bei GIFs auch die Geschwindigkeit.
-- **Stelle auf der Webseite:** Funktionen, beim Aussehen
-- **Text Deutsch:** Mach GIFs schneller oder langsamer und stell Helligkeit, Kontrast und Farben ein.
-- **Text Englisch:** Speed up or slow down GIFs and adjust brightness, contrast, and colors.
-- **Bild:** `bilder/pc-bild.jpg` und `bilder/pc-bild-en.jpg`
-
-### 1.24.0: Akkus anzeigen
-
-- **Art:** neu
-- **Was ist anders:** Neues Widget „Akkus“ mit den Akkuständen von Maus, Headset, Tastatur, Controller oder Handy, auch als einzelne Kachel für ein Gerät. Fünf Stile zur Wahl, zum Beispiel Liste, Balken oder Ring. Dafür muss zusätzlich das kostenlose Programm BatteryHub installiert sein. AirDeck geht dafür nicht ins Internet.
-- **Stelle auf der Webseite:** Funktionen, bei den Widgets
-- **Text Deutsch:** Sieh auf einen Blick, wie voll Maus, Headset und Controller noch sind. Zusammen mit dem kostenlosen Programm BatteryHub.
-- **Text Englisch:** See at a glance how much charge your mouse, headset, and controller have left. Works together with the free program BatteryHub.
-- **Bild:** `bilder/pc-quer.jpg` und `bilder/pc-quer-en.jpg`
-
-### 1.24.0: Fenster merkt sich seinen Platz
-
-- **Art:** geändert
-- **Was ist anders:** Das PC-Fenster öffnet wieder an derselben Stelle und in derselben Größe, auch die Ansicht Hoch- oder Querformat bleibt.
-- **Stelle auf der Webseite:** keine
-- **Bild:** keins
-
-### 1.23.1: Symbol aus einer .exe
-
-- **Art:** geändert
-- **Was ist anders:** Als Symbol einer Taste lässt sich auch das aus einer .exe übernehmen. Die Datei wird nur gelesen, nicht gestartet.
-- **Stelle auf der Webseite:** Funktionen, bei den eigenen Symbolen
-- **Text Deutsch:** Gib deinen Spielen und Programmen eigene Symbole: ein Bild von dir, das Symbol aus einer .exe oder eins aus AirDeck.
-- **Text Englisch:** Give your games and programs their own icons: your own picture, the icon from an .exe file, or one from AirDeck.
-- **Bild:** `bilder/pc-symbol.jpg` und `bilder/pc-symbol-en.jpg`
-
-### 1.23.0: Audiogeräte wechseln
-
-- **Art:** neu
-- **Was ist anders:** Neue Tasten wechseln das Standardgerät und das Standard-Kommunikationsgerät von Windows, für Lautsprecher und Mikrofone. Entweder mit einer Auswahl oder fest auf ein bestimmtes Gerät. Eine Taste mit festem Gerät zeigt einen grünen Punkt, solange es eingestellt ist.
-- **Stelle auf der Webseite:** Funktionen
-- **Text Deutsch:** Vom Headset auf die Boxen mit einem Tipp: Wechsle Lautsprecher und Mikrofon, auch getrennt für Anrufe.
-- **Text Englisch:** From headset to speakers with one tap: switch speakers and microphones, separately for calls if you like.
-- **Bild:** keins
-
-### 1.23.0: eigene Symbole für Tasten
-
-- **Art:** neu
-- **Was ist anders:** Am PC lässt sich das Symbol jeder Taste ändern: ein eigenes Bild oder eins der eingebauten Symbole.
-- **Stelle auf der Webseite:** Funktionen
-- **Text Deutsch:** Gib deinen Spielen und Programmen eigene Symbole, mit einem Bild von dir oder einem aus AirDeck.
-- **Text Englisch:** Give your games and programs their own icons, with your own picture or one from AirDeck.
-- **Bild:** keins
-
-### 1.22.0: Sprachkanal in Discord wechseln
-
-- **Art:** neu
-- **Was ist anders:** Vier neue Discord-Tasten: Kanal wechseln, Server und Kanal wechseln (erst der Server, dann der Kanal), fester Kanal (einmal hinterlegt, geht die Taste immer dorthin) und Verbindung trennen. Die Auswahl zeigt, wer in welchem Kanal ist. Die Bilder der Server lädt der PC von Discord (cdn.discordapp.com).
-- **Stelle auf der Webseite:** Funktionen und Datenschutz
-- **Text Deutsch:** Wechsle in Discord den Sprachkanal oder den Server mit einem Tipp und sieh vorher, wer schon da ist. Oder leg dir eine Taste an, die immer in deinen Stammkanal geht.
-- **Text Englisch:** Switch your Discord voice channel or server with a tap, and see who's already there first. Or create a button that always takes you to your favorite channel.
-- **Bild:** keins
-
-### 1.21.0: Tasten kopieren, einfügen und löschen
-
-- **Art:** neu
-- **Was ist anders:** Ein Rechtsklick auf eine Taste oder ein Widget im PC-Fenster öffnet ein Menü mit Kopieren, Einfügen und Löschen. Strg + C, Strg + V und Entf gehen auch, ebenso zwischen Layouts.
-- **Stelle auf der Webseite:** Funktionen
-- **Text Deutsch:** Kopiere Tasten mit Strg + C und Strg + V, auch in ein anderes Layout. Ein Rechtsklick zeigt dir alles auf einen Blick.
-- **Text Englisch:** Copy buttons with Ctrl + C and Ctrl + V, even to another layout. A right-click shows you all the options.
-- **Bild:** keins
-
-### 1.21.0: Deck verkleinern
-
-- **Art:** neu
-- **Was ist anders:** Die Anzahl der Tasten wird am PC mit kleinen Rastern gewählt. Passt beim Verkleinern nicht mehr alles aufs Deck, fragt AirDeck nach: Überzählige löschen, alles leeren oder ein neues Profil in der neuen Größe erstellen.
-- **Stelle auf der Webseite:** Funktionen
-- **Text Deutsch:** Weniger Tasten gewünscht? AirDeck zeigt dir, was nicht mehr passt, und löscht nichts ohne Nachfrage.
-- **Text Englisch:** Want fewer buttons? AirDeck shows you what no longer fits and never deletes anything without asking.
-- **Bild:** keins
-
-### 1.21.0: Lautstärke für einzelne Geräte und Programme
-
-- **Art:** neu
-- **Was ist anders:** Jedes Lautstärke-Widget hat eine eigene Auswahl: Standardgerät, alle Ausgabegeräte, einzelne Geräte oder einzelne Programme, auch mehrere zusammen. Dazu eine eigene Beschriftung.
-- **Stelle auf der Webseite:** Funktionen (Widgets)
-- **Text Deutsch:** Ein Regler für Game, einer für Voice und einer nur für die Musik: Du bestimmst, was jeder Lautstärkeregler regelt.
-- **Text Englisch:** One control for game, one for voice, and one just for music: you decide what each volume control changes.
-- **Bild:** keins
-
-### 1.21.0: portable Version
-
-- **Art:** neu
-- **Was ist anders:** Neben dem Setup gibt es `AirDeck-Portable.zip`. Entpacken und starten, ohne Installation. Einstellungen und Bilder bleiben im Ordner, Updates gehen dort genauso.
-- **Stelle auf der Webseite:** Download, Einrichtung
-- **Text Deutsch:** Ohne Installation: ZIP entpacken und AirDeck.exe starten. Alles bleibt in einem Ordner.
-- **Text Englisch:** No installation: unpack the ZIP and start AirDeck.exe. Everything stays in one folder.
-- **Link:** https://github.com/nilszh/AirDeck/releases/latest/download/AirDeck-Portable.zip
-- **Bild:** keins
-
-### 1.21.0: mehr Spiele
-
-- **Art:** geändert
-- **Was ist anders:** AirDeck findet nicht mehr nur Spiele aus Steam und Epic Games, sondern auch von Riot (League of Legends, Valorant, Teamfight Tactics), Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG und Minecraft.
-- **Stelle auf der Webseite:** Funktionen
-- **Text Deutsch:** AirDeck findet deine Spiele selbst: Steam, Epic Games, Riot, Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG und Minecraft.
-- **Text Englisch:** AirDeck finds your games by itself: Steam, Epic Games, Riot, Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG, and Minecraft.
-- **Bild:** keins
-
-### 1.21.0: Bilder und GIFs verschieben, zoomen und drehen
-
-- **Art:** neu
-- **Was ist anders:** Bilder und GIFs lassen sich verschieben, zoomen und drehen, am PC und am Handy, für Hoch- und Querformat getrennt.
-- **Stelle auf der Webseite:** Funktionen
-- **Text Deutsch:** Verschieb, zoom und dreh Bilder und GIFs, bis der Ausschnitt passt, im Hoch- und im Querformat.
-- **Text Englisch:** Move, zoom, and rotate pictures and GIFs until the crop fits, in portrait and in landscape.
-- **Bild:** keins
-
-### 1.21.0: Handy und Tablet nur zum Drücken
-
-- **Art:** neu
-- **Was ist anders:** Am PC lässt sich unter „Geräte“ das Bearbeiten am Handy und Tablet abschalten. Freie Plätze zeigen dort dann kein „+“ mehr. Ohne Layout-Leiste füllen die Tasten das ganze Display, Wischen nach links oder rechts wechselt das Layout.
-- **Stelle auf der Webseite:** Funktionen
-- **Text Deutsch:** Nur drücken, nichts verstellen: Schalte das Bearbeiten am Handy ab und lass die Tasten das ganze Display füllen.
-- **Text Englisch:** Just press, change nothing: turn off editing on the phone and let the buttons fill the whole display.
-- **Bild:** keins
-
-### 1.21.0: Größe des PC-Fensters
-
-- **Art:** neu
-- **Was ist anders:** Das PC-Fenster lässt sich in den Einstellungen von 80 bis 200 % kleiner oder größer stellen, auch mit Strg und Plus, Minus oder Mausrad. Das kommt zur Skalierung von Windows dazu.
-- **Stelle auf der Webseite:** Funktionen
-- **Text Deutsch:** Zu klein oder zu groß? Stell das PC-Fenster von 80 bis 200 % ein.
-- **Text Englisch:** Too small or too big? Set the PC window to anything from 80% to 200%.
-- **Bild:** keins
-
-### 1.21.0: ältere Versionen laden
-
-- **Art:** neu
-- **Was ist anders:** Unten links im PC-Fenster stehen Version und Update-Suche. Dort lässt sich auch eine ältere Version ab 1.18.0 installieren. Dafür fragt AirDeck bei GitHub zusätzlich die Liste der Versionen ab (api.github.com).
-- **Stelle auf der Webseite:** Funktionen und Datenschutz
-- **Text Deutsch:** Updates mit einem Klick, und wenn nötig auch zurück zu einer älteren Version.
-- **Text Englisch:** Update with one click, and go back to an older version if you need to.
 - **Bild:** keins
 
 ## So kommt ein Eintrag dazu

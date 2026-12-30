@@ -118,6 +118,7 @@ input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--gold)}
 .line>.t{flex:1;min-width:0;overflow-wrap:anywhere}
 .line>.t p{font-size:14px;color:var(--dim)}
 .line :is(select,input),.line .seg{width:210px;flex:none}
+.num{display:flex;align-items:center;gap:8px;flex:1}.num input{min-width:0;flex:1}
 .steps{margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:6px}
 .line.rule :is(select,input){flex:1;width:auto}
 .line.rule>.last{flex:0 1 210px}
@@ -308,6 +309,7 @@ dialog.slim{width:min(440px,calc(100vw - 32px))}
 <datalist id="procs"></datalist>
 <input type="file" id="file" accept="image/gif,image/webp,image/png,image/jpeg" multiple hidden>
 <input type="file" id="iconFile" accept="image/*" hidden>
+<input type="file" id="backFile" accept=".zip" hidden>
 <input type="file" id="signFile" accept="image/*" hidden>
 <p id="msg" role="status" hidden></p>
 <script>
@@ -346,7 +348,7 @@ async function api(path, body) {
   if (!r.ok) throw new Error(j.error);
   return j;
 }
-let adm = null, lay = null, ids = [], cur = '', page = 'deck', wide = false, draft = {}, fine = false, dcOpen = false, qrText = '', installing = false;
+let adm = null, lay = null, ids = [], cur = '', page = 'deck', wide = false, draft = {}, fine = false, dcOpen = false, obsOpen = false, qrText = '', installing = false;
 
 // ---- Bausteine ----
 let msgTimer;
@@ -708,7 +710,7 @@ const NONE = () => ({ mode: 'none', a: '#d11a2a', b: '#000000', dir: 'br', media
 const THEMES = [[T('Standard')], [T('Rot und Schwarz'), '#d11a2a', '#000000'], [T('Lila und Blau'), '#7b2ff7', '#0b3d91'], [T('Orange und Pink'), '#ff8a00', '#c2185b'], [T('Grün und Schwarz'), '#12a150', '#000000'], [T('Blau und Schwarz'), '#1668dc', '#000000']];
 const PLAIN = [['none', T('Standard')], ['solid', T('Eine Farbe')], ['grad', T('Farbverlauf')]];
 const GRIDS = [[3, 2], [4, 2], [4, 3], [5, 3], [6, 3], [6, 4], [8, 4]];
-const WICON = { clock: 'clock', music: 'music', perf: 'chart', volume: 'vol', battery: 'battery', gif: 'image' };
+const WICON = { clock: 'clock', music: 'music', perf: 'chart', volume: 'vol', battery: 'battery', timer: 'timer', stopwatch: 'watch', gif: 'image' };
 let inspSig = '';
 function drawInsp(force) {
   const d = dk(), n = d && d.now();
@@ -778,10 +780,10 @@ function lookForm(d, { layout: l }) {
       h('div', { c: 'col' }, btn(T('Für alle Layouts übernehmen'), 'copy', () => act((x) => x.look(id, k, true).then((good) => { if (good) say(T('Gilt jetzt für alle Layouts.')); }))),
         btn(T('Zurücksetzen'), '', () => { draft = {}; Object.assign(k, { back: NONE(), gap: NONE(), keys: NONE(), clear: 0 }); on(true); })))));
 }
-const CATS = [['app', T('Programm'), 'app'], ['game', T('Spiel'), 'game'], ['url', 'Website', 'globe'], ['folder', T('Ordner'), 'folder'], ['cmd', T('Befehl'), 'lock'], ['dc', 'Discord', 'discord'], ['macro', T('Ablauf'), 'bolt'], ['widget', 'Widget', 'clock']];
+const CATS = [['app', T('Programm'), 'app'], ['game', T('Spiel'), 'game'], ['url', 'Website', 'globe'], ['folder', T('Ordner'), 'folder'], ['cmd', T('Befehl'), 'lock'], ['dc', 'Discord', 'discord'], ['obs', 'OBS', 'scene'], ['macro', T('Ablauf'), 'bolt'], ['widget', 'Widget', 'clock']];
 const CAT = Object.fromEntries(CATS.map((c) => [c[0], c]));
-const catOf = (a) => (a.type === 'cmd' && a.id.startsWith('dc') ? 'dc' : a.type);
-const what = (a) => { const k = dk().kit; return a.type === 'url' ? a.id : a.type === 'folder' ? k.FOLDERS[a.id] : a.type === 'cmd' ? (k.isRoom(a) || k.isSound(a) ? a.label : (k.CMDS[a.id] || [a.id])[0]) : a.type === 'macro' ? a.steps.map(what).join(', ') : a.label || a.id; };
+const catOf = (a) => (a.type === 'cmd' && a.id.startsWith('dc') ? 'dc' : a.type === 'cmd' && a.id.startsWith('obs') ? 'obs' : a.type);
+const what = (a) => { const k = dk().kit; return a.type === 'url' ? a.id : a.type === 'folder' ? k.FOLDERS[a.id] : a.type === 'cmd' ? (k.isObs(a) ? k.obsLabel(a) : k.isRoom(a) || k.isSound(a) ? a.label : (k.CMDS[a.id] || [a.id])[0]) : a.type === 'macro' ? a.steps.map(what).join(', ') : a.label || a.id; };
 // Was ein Lautstärke-Widget regelt: Standardgerät, alle, einzelne Geräte oder Programme
 let sound = { devices: [], apps: [] };
 function volForm(k, i, set) {
@@ -796,11 +798,18 @@ function volForm(k, i, set) {
 const muted = {};
 function muteForm(k, i, set) {
   const box = h('div', { c: 'vols' }), id = i.action.id;
-  const fill = () => box.replaceChildren(...k.muteRows(i, muted[id] || []).flatMap(([t, rows]) => [...(t && rows.length ? [h('p', { c: 'dim small' }, t)] : []),
-    ...rows.map(([x, n, on, gone]) => h('button', { type: 'button', title: n, 'aria-pressed': String(on), onclick: () => set({ vol: k.volPick(i.vol, x) }) }, ic(id === 'mic' ? 'mic' : 'vol'), h('span', { c: 'grow cut' }, n), gone && muted[id] && h('span', { c: 'dim small' }, T('Gerade nicht da'))))]));
+  const fill = () => box.replaceChildren(...k.muteRows(i, muted[id]).flatMap(([t, rows]) => [...(t && rows.length ? [h('p', { c: 'dim small' }, t)] : []),
+    ...rows.map(([x, n, on, gone]) => h('button', { type: 'button', title: n, 'aria-pressed': String(on), onclick: () => set({ vol: k.volPick(i.vol, x) }) }, ic(id === 'mic' ? 'mic' : !x || x.id === 'all' || x.id.startsWith('dev:') ? 'vol' : 'app'), h('span', { c: 'grow cut' }, n), gone && muted[id] && h('span', { c: 'dim small' }, T('Gerade nicht da'))))]));
   fill();
   k.muteDevices(i, api).then((l) => { if (JSON.stringify(l) !== JSON.stringify(muted[id])) { muted[id] = l; fill(); } }, () => {});
-  return group(T('Welches Gerät?'), box, h('p', { c: 'dim small' }, T('Du kannst mehrere wählen. Ist eins davon an, schaltet die Taste alle stumm.')));
+  return group(id === 'mic' ? T('Welches Gerät?') : T('Was stummschalten?'), box, h('p', { c: 'dim small' }, T('Du kannst mehrere wählen. Ist eins davon an, schaltet die Taste alle stumm.') + (id === 'mic' ? '' : ' ' + T('Programme stehen hier, sobald sie Ton haben.'))));
+}
+// Wie lange ein Timer läuft. Am Gerät lässt sich die Zeit vor dem Start noch ändern.
+function timerForm(i, set) {
+  const num = (v, name) => h('input', { type: 'text', inputMode: 'numeric', maxLength: 4, value: String(v), 'aria-label': name, onkeydown: enterSaves, onchange: save }), dur = i.dur || 300;
+  const m = num(dur / 60 | 0, T('Minuten')), s = num(dur % 60, T('Sekunden'));
+  function save() { const v = Math.max(0, Math.min(1439, +m.value | 0)) * 60 + Math.max(0, Math.min(59, +s.value | 0)); set({ dur: Math.max(10, v) }); }
+  return group(T('Wie lange?'), h('div', { c: 'two' }, h('label', { c: 'num' }, m, T('Min')), h('label', { c: 'num' }, s, T('Sek'))), h('p', { c: 'dim small' }, T('Am Gerät änderst du die Zeit vor dem Start mit − und +.')));
 }
 // Welche Akkus ein Widget zeigt. Die Stände liest BatteryHub, ein eigenes Programm.
 let akku = { state: 'wait', devices: [] };
@@ -827,6 +836,7 @@ function itemForm(d, { item: i, span, layout: l }) {
     key && k.isMute(i.action) && muteForm(k, i, set),
     i.widget === 'volume' && volForm(k, i, set),
     i.widget === 'battery' && batForm(k, i, set),
+    i.widget === 'timer' && timerForm(i, set),
     i.widget === 'clock' && h('div', { c: 'row' }, h('span', { c: 'grow' }, T('Sekunden anzeigen')), sw(i.secs, (v) => set({ secs: v }), T('Sekunden anzeigen'))),
     group(T('Größe'), seg([['1', '1×1'], ['h', T('2 breit')], ['v', T('2 hoch')], ['q', '2×2']].filter(([x]) => key || i.widget === 'gif' || i.widget === 'battery' && x === '1' || x === 'h' || x === 'v'), span, (v) => act((x) => x.size(v)), T('Größe'))),
     key && group(T('Farbe'), k.isSwitch(i.action) ? h('p', { c: 'note' }, T('Zeigt grün für an und rot für aus.')) : h('div', { c: 'sws' }, Object.entries(k.COLORS).map(([n, c]) => h('button', { type: 'button', title: T(n), 'aria-label': T(n), 'aria-pressed': String(c === i.color), s: 'background:' + c, onclick: () => set({ color: c }) })))),
@@ -841,11 +851,12 @@ async function openPicker(old) {
   let lib;
   try { lib = await api('library'); } catch (e) { return say(e.message); }
   const k = d.kit, C = k.COLORS, oldKey = old && old.kind === 'key' ? old : null, st = { cat: !old ? 'app' : oldKey ? catOf(old.action) : 'widget', q: '', steps: oldKey && old.action.type === 'macro' ? [...old.action.steps] : [] };
-  const color = { app: C.Blau, game: C.Violett, url: C.Türkis, folder: C.Grau, cmd: C.Grau, dc: C.Violett, macro: C.Orange };
-  const cmds = (dc) => Object.entries(k.CMDS).filter(([id]) => id.startsWith('dc') === dc).map(([id, c]) => ({ type: 'cmd', id, label: c[0], short: c[2], icon: c[1] }));
+  const color = { app: C.Blau, game: C.Violett, url: C.Türkis, folder: C.Grau, cmd: C.Grau, dc: C.Violett, obs: C.Türkis, macro: C.Orange };
+  const cmds = (cat) => Object.entries(k.CMDS).filter(([id]) => catOf({ type: 'cmd', id }) === cat).map(([id, c]) => ({ type: 'cmd', id, label: c[0], short: c[2], icon: c[1] }));
   const sites = k.SITES.map(([label, id]) => ({ type: 'url', id, label, icon: 'globe' }));
   lay.layouts.forEach((l) => l.items.forEach((i) => { if (i.kind === 'key' && i.action.type === 'url' && !sites.some((x) => x.id === i.action.id)) sites.push({ type: 'url', id: i.action.id, label: k.name(i), icon: 'globe' }); }));
-  const LIB = { app: lib.apps.map((x) => ({ type: 'app', id: x.id, label: x.name, icon: 'app' })), game: lib.games.map((x) => ({ type: 'game', id: x.id, label: x.name, icon: 'game' })), url: sites, folder: Object.entries(k.FOLDERS).map(([id, label]) => ({ type: 'folder', id, label, icon: 'folder' })), cmd: [...cmds(false), { type: 'cmd', id: 'snd', label: k.soundName(oldKey && k.isSound(oldKey.action) ? oldKey.action : { id: '' }), icon: 'speaker', ask: sounds, mine: k.isSound }], dc: [...cmds(true), { type: 'cmd', id: 'dcroom', label: k.roomName(oldKey && k.isRoom(oldKey.action) ? oldKey.action : { id: '' }), icon: 'room', ask: (then) => rooms('', then), mine: k.isRoom }] };
+  const LIB = { app: lib.apps.map((x) => ({ type: 'app', id: x.id, label: x.name, icon: 'app' })), game: lib.games.map((x) => ({ type: 'game', id: x.id, label: x.name, icon: 'game' })), url: sites, folder: Object.entries(k.FOLDERS).map(([id, label]) => ({ type: 'folder', id, label, icon: 'folder' })), cmd: [...cmds('cmd'), { type: 'cmd', id: 'snd', label: k.soundName(oldKey && k.isSound(oldKey.action) ? oldKey.action : { id: '' }), icon: 'speaker', ask: sounds, mine: k.isSound }], dc: [...cmds('dc'), { type: 'cmd', id: 'dcroom', label: k.roomName(oldKey && k.isRoom(oldKey.action) ? oldKey.action : { id: '' }), icon: 'room', ask: (then) => rooms('', then), mine: k.isRoom }],
+    obs: [...cmds('obs'), ...k.OBS_PICK.map(([what, text]) => { const mine = what === 'scene' ? k.isScene : k.isSource; return { type: 'cmd', id: 'obs' + what, label: oldKey && mine(oldKey.action) ? k.obsName(oldKey.action) : text, icon: what === 'scene' ? 'scene' : 'eye', ask: (then) => scenes(what, then), mine }; })] };
   const same = (a, b) => a.type === b.type && a.id === b.id, step = (x) => ({ type: x.type, id: x.id, label: x.label });
   let done = false;
   const place = (x) => { done = true; $('dlg').close(); act((y) => y.place(x)); };
@@ -863,6 +874,17 @@ async function openPicker(old) {
       ...rows.map((x) => (j.channels ? row(x.stage ? 'users' : 'room', x.name, oldKey && oldKey.action.id === 'dcroom:' + x.id, () => then(k.roomOf(x, j.server))) : row('server', x.name, false, () => rooms(x.id, then)))),
       ...(rows.length ? [] : [h('p', { c: 'extra dim small' }, j.channels ? T('Auf diesem Server gibt es keinen Sprachkanal für dich.') : T('Du bist auf keinem Server.'))]));
     list.scrollTop = 0;
+  }
+  // OBS: eine Szene oder erst die Szene und dann eine Quelle darin
+  async function scenes(what, then) {
+    const mine = ++round;
+    let j;
+    try { j = await api('obs'); } catch (e) { return say(e.message); }
+    if (mine !== round) return;
+    const show = (back, title, rows) => { list.replaceChildren(h('div', { c: 'row', s: 'padding:0 10px 8px' }, btn(T('Zurück'), '', back), h('h3', { c: 'grow cut' }, title)), ...(rows.length ? rows : [h('p', { c: 'extra dim small' }, T('In dieser Szene gibt es keine Quelle.'))])); list.scrollTop = 0; };
+    const row = (icon, text, r, onclick) => h('button', { type: 'button', c: 'opt', 'aria-pressed': String(!!r && !!oldKey && oldKey.action.id === r.id), onclick }, face('obs', { icon }), h('span', { c: 'grow cut' }, text));
+    const first = () => show(() => fill(), T('Welche Szene?'), j.scenes.map((s) => { const r = k.obsOf(s.name); return what === 'scene' ? row('scene', s.name, r, () => then(r)) : row('scene', s.name, null, () => show(first, s.name, s.sources.map((q) => { const x = k.obsOf(s.name, q); return row('eye', q, x, () => then(x)); }))); }));
+    first();
   }
   // Festes Audiogerät: erst wofür, dann das Gerät
   function sounds(then) {
@@ -904,7 +926,7 @@ async function openPicker(old) {
     if (st.cat === 'widget') return list.replaceChildren(h('div', { c: 'wids' }, Object.keys(k.WIDGETS).map(wid)));
     if (st.cat === 'macro') {
       const src = Object.entries(LIB).flatMap(([c, a]) => a.filter((x) => !k.PICKS.includes(x.id)).map((x) => [c, x]));
-      st.steps.forEach((s) => { if (!src.some(([, x]) => same(s, x))) src.unshift([catOf(s), { ...s, label: k.isRoom(s) ? k.roomName(s) : k.isSound(s) ? k.soundName(s) : s.label || s.id, icon: k.isRoom(s) ? 'room' : k.isSound(s) ? 'speaker' : k.TYPE_ICON[s.type] || 'app', keep: s }]); });
+      st.steps.forEach((s) => { if (!src.some(([, x]) => same(s, x))) src.unshift([catOf(s), { ...s, label: k.isRoom(s) ? k.roomName(s) : k.isSound(s) ? k.soundName(s) : k.isObs(s) ? k.obsName(s) : s.label || s.id, icon: s.type === 'cmd' ? k.cmdIcon(s) : k.TYPE_ICON[s.type] || 'app', keep: s }]); });
       const n = st.steps.length;
       list.replaceChildren(h('p', { c: 'dim small', s: 'padding:0 10px 6px' }, T('Klick an, was nacheinander passieren soll. Bis zu zehn Schritte.')), ...src.map(([c, x]) => {
         const at = st.steps.findIndex((s) => same(s, x));
@@ -915,7 +937,7 @@ async function openPicker(old) {
     }
     const note = (t) => h('p', { c: 'extra dim small' }, t), all = LIB[st.cat];
     list.replaceChildren(...(st.cat === 'url' ? [address()] : []), ...all.map((x) => opt(st.cat, x)),
-      ...(st.cat === 'app' ? [ownForm(() => openPicker(old))] : st.cat === 'game' ? [note(T('AirDeck findet Spiele selbst: Steam, Epic Games, Riot, Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG und Minecraft.'))] : st.cat === 'dc' && adm.discord.status !== 'on' ? [note(T('Discord ist gerade nicht verbunden. Einrichten kannst du es unter „Einstellungen“.'))] : []));
+      ...(st.cat === 'app' ? [ownForm(() => openPicker(old))] : st.cat === 'game' ? [note(T('AirDeck findet Spiele selbst: Steam, Epic Games, Riot, Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG und Minecraft.'))] : st.cat === 'dc' && adm.discord.status !== 'on' ? [note(T('Discord ist gerade nicht verbunden. Einrichten kannst du es unter „Einstellungen“.'))] : st.cat === 'obs' && adm.obs.status !== 'on' ? [note(T('OBS ist gerade nicht verbunden. Einrichten kannst du es unter „Einstellungen“.'))] : []));
   }
   fill();
   dialog(old ? T('Wodurch ersetzen?') : T('Was soll hierhin?'), h('div', { c: 'picker' }, h('div', { c: 'find' }, ic('search'), search), h('div', { c: 'pick' }, cats, list)), false, () => { if (!done && !old && dk()) dk().clear(); });
@@ -948,7 +970,7 @@ function drawNav() {
 let pageSig = '';
 function drawPage(force) {
   if (page === 'deck' || !adm) return;
-  const s = JSON.stringify([page, adm.devices, adm.auto, adm.bar, adm.edit, adm.rules, adm.fallback, adm.extraGames, adm.games, adm.pc, adm.autostart, adm.version, adm.scale, adm.discord, adm.update.version, adm.update.state, lay.rev, ids, dcOpen]);
+  const s = JSON.stringify([page, adm.devices, adm.auto, adm.bar, adm.edit, adm.rules, adm.fallback, adm.extraGames, adm.games, adm.pc, adm.autostart, adm.version, adm.scale, adm.discord, adm.obs, adm.awake, obsOpen, adm.update.version, adm.update.state, lay.rev, ids, dcOpen]);
   if (!force && (s === pageSig || typing($('page')))) return;
   pageSig = s;
   refill($('page'), ({ auto: autoPage, dev: devPage, pics: picsPage, set: setPage })[page]());
@@ -981,7 +1003,8 @@ function devPage() {
     !adm.devices.length && h('div', { c: 'line' }, h('p', { c: 'dim' }, T('Noch kein Gerät gekoppelt.'))),
     h('div', { c: 'line' }, btn(T('Handy koppeln'), 'qr', openPair, 'pri'))),
     h('div', { c: 'card' }, line(T('Layout-Leiste auf dem Deck'), T('Ohne Leiste füllen die Tasten das ganze Display. Wischen nach links oder rechts wechselt das Layout.'), sw(adm.bar, (on) => run(() => api('admin/bar', { on }), on ? T('Leiste wird angezeigt.') : T('Leiste ist ausgeblendet.')), T('Layout-Leiste auf dem Deck'))),
-      line(T('Am Handy und Tablet bearbeiten'), T('Ist das aus, sind die Geräte nur zum Drücken da: ohne „+“ auf freien Plätzen und ohne „Bearbeiten“. Das Deck änderst du dann hier am PC.'), sw(adm.edit, (on) => run(() => api('admin/edit', { on }), on ? T('Bearbeiten geht jetzt auch am Handy.') : T('Bearbeiten geht jetzt nur noch am PC.')), T('Am Handy und Tablet bearbeiten'))))];
+      line(T('Am Handy und Tablet bearbeiten'), T('Ist das aus, sind die Geräte nur zum Drücken da: ohne „+“ auf freien Plätzen und ohne „Bearbeiten“. Das Deck änderst du dann hier am PC.'), sw(adm.edit, (on) => run(() => api('admin/edit', { on }), on ? T('Bearbeiten geht jetzt auch am Handy.') : T('Bearbeiten geht jetzt nur noch am PC.')), T('Am Handy und Tablet bearbeiten'))),
+      line(T('Display anlassen'), T('Solange das Deck offen ist, geht das Display am Handy oder Tablet nicht von selbst aus. Das beginnt nach dem ersten Tippen und braucht mehr Akku.'), sw(adm.awake, (on) => run(() => api('admin/awake', { on }), on ? T('Das Display bleibt an.') : T('Das Display geht wieder von selbst aus.')), T('Display anlassen'))))];
 }
 function picsPage() {
   const uses = (id) => lay.layouts.filter((l) => (l.look && l.look.keys && l.look.keys.media === id) || l.items.some((i) => i.media === id || (i.bg && i.bg.media === id))).map((l) => l.name);
@@ -1009,6 +1032,37 @@ function discordCard() {
     bad && d.known && btn(T('Verbinden'), '', () => run(() => api('admin/discord', { connect: true })), 'pri'), d.known && btn(T('Trennen'), '', () => run(() => api('admin/discord', { off: true }), T('Discord ist getrennt.'))),
     (!d.known || bad) && btn(dcOpen ? T('Schließen') : T('Einrichten'), '', () => { dcOpen = !dcOpen; drawPage(true); }, !d.known && !dcOpen ? 'pri' : '')), (!d.known || bad) && dcOpen && dcForm);
 }
+// OBS: normalerweise reicht ein Klick, Port und Passwort stehen in den Einstellungen von OBS.
+const obsForm = h('form', { c: 'body', s: 'padding:4px 16px 18px;flex:none', onsubmit: (e) => { e.preventDefault(); const f = obsForm.elements; run(async () => { await api('admin/obs', { port: f.port.value, password: f.password.value }); obsForm.reset(); obsOpen = false; }); } },
+  h('p', {}, T('Beides steht in OBS unter „Werkzeuge“, „WebSocket-Servereinstellungen“, „Verbindungsinformationen anzeigen“.')),
+  h('div', { c: 'two' }, h('input', { type: 'text', name: 'port', placeholder: 'Port (4455)', 'aria-label': 'Port', inputMode: 'numeric', autocomplete: 'off' }), h('input', { type: 'password', name: 'password', placeholder: T('Passwort'), 'aria-label': T('Passwort'), autocomplete: 'off' })),
+  h('p', { c: 'dim small' }, T('Beides bleibt verschlüsselt auf diesem PC.')), h('button', { c: 'btn pri' }, T('Verbinden')));
+function obsCard() {
+  const o = adm.obs, bad = o.status === 'error', link = (t, c) => btn(t, '', () => run(() => api('admin/obs', {})), c);
+  const text = { off: T('Szenen, Quellen, Aufnahme und Stream per Taste. AirDeck liest Port und Passwort dafür aus den Einstellungen von OBS auf diesem PC.'), closed: T('OBS ist nicht geöffnet. Sobald du es startest, verbindet sich AirDeck.'), wait: T('Verbindet sich mit OBS …'), on: T('Verbunden') + '.' };
+  return h('div', { c: 'card' }, line('OBS Studio', [o.known && h('i', { c: 'dot' + (o.status === 'on' ? '' : bad ? ' bad' : ' off'), s: 'display:inline-block;margin-right:7px' }), text[o.status] || o.note],
+    (!o.known || bad) && link(bad ? T('Nochmal versuchen') : T('Verbinden'), 'pri'), o.known && btn(T('Trennen'), '', () => run(() => api('admin/obs', { off: true }), T('OBS ist getrennt.'))),
+    (!o.known || bad) && btn(obsOpen ? T('Schließen') : T('Von Hand'), '', () => { obsOpen = !obsOpen; drawPage(true); })), (!o.known || bad) && obsOpen && obsForm);
+}
+// ---- Sicherung ----
+async function saveBackup() {
+  try {
+    const r = await fetch('/api/admin/backup', { headers: { 'X-Deck': 'local' } });
+    if (!r.ok) throw new Error((await r.json()).error);
+    const u = URL.createObjectURL(await r.blob()), d = new Date(), two = (n) => String(n).padStart(2, '0');
+    h('a', { href: u, download: (EN ? 'AirDeck-Backup-' : 'AirDeck-Sicherung-') + two(d.getDate()) + '-' + two(d.getMonth() + 1) + '-' + d.getFullYear() + '.zip' }).click();
+    setTimeout(() => URL.revokeObjectURL(u), 60000);
+    say(T('Sicherung liegt im Ordner „Downloads“.'));
+  } catch (e) { say(e.message); }
+}
+$('backFile').onchange = () => {
+  const f = $('backFile').files[0];
+  $('backFile').value = '';
+  if (f) ask(T('Sicherung zurückholen?'), T('Alle Layouts, Regeln und Einstellungen werden durch die aus der Datei ersetzt. Gekoppelte Geräte sowie Discord und OBS bleiben, wie sie sind.'), T('Zurückholen'), () => run(() => deck().queue(async () => {
+    const r = await fetch('/api/admin/restore', { method: 'POST', headers: { 'X-Deck': 'local', 'Content-Type': 'application/octet-stream' }, body: f });
+    if (!r.ok) throw new Error((await r.json()).error);
+  }), T('Sicherung ist zurückgeholt.')));
+};
 // Größe des ganzen Fensters. Ohne eigenes Fenster ist scale 0, dann gilt der Zoom des Browsers.
 const SCALES = [80, 90, 100, 110, 125, 150, 175, 200];
 function setScale(n) {
@@ -1042,6 +1096,8 @@ function setPage() {
       adm.scale > 0 && line(T('Größe'), T('Kommt zur Skalierung von Windows dazu. Geht auch mit Strg und Plus, Minus oder Mausrad. Strg + 0 stellt immer 100 % ein.'), select(SCALES.map((n) => [n, n + ' %']), adm.scale, (n) => setScale(+n), T('Größe'))),
       line(T('Mit Windows starten'), T('Schließt du das Fenster, läuft AirDeck neben der Uhr weiter. Beenden kannst du es dort mit einem Rechtsklick.'), sw(adm.autostart, (on) => run(() => api('admin/autostart', { on }), on ? T('Startet jetzt mit Windows.') : T('Startet nicht mehr mit Windows.')), T('Mit Windows starten')))),
     discordCard(),
+    obsCard(),
+    h('div', { c: 'card' }, line(T('Sicherung'), T('Layouts, Bilder, Regeln und Einstellungen in einer Datei, zum Aufheben oder für einen neuen PC.'), btn(T('Zurückholen …'), '', () => $('backFile').click()), btn(T('Sichern'), '', saveBackup))),
     h('div', { c: 'card' }, line(T('Eigene Programme'), T('Für Programme, die AirDeck nicht selbst findet. Danach liegen sie in der Auswahl für Tasten.'), btn(T('Hinzufügen'), 'plus', () => dialog(T('Eigenes Programm'), h('div', { c: 'body' }, ownForm(() => $('dlg').close())), true)))),
     h('div', { c: 'card' }, line(u.fresh ? 'Version ' + u.version + T(' ist da') : 'Version ' + adm.version, u.fresh ? T('Du benutzt Version ') + adm.version + '.' : T('Beim Öffnen sucht AirDeck selbst nach Updates.'), btn(T('Ältere Version …'), '', openOlder, '', { disabled: !!u.state }), u.fresh ? btn(T('Jetzt aktualisieren'), '', () => askVersion(u.version), 'pri', { disabled: !!u.state }) : btn(T('Nach Updates suchen'), '', searchUpdate, '', { disabled: !!u.state })),
       line(T('Fragen?'), [T('Schreib auf Discord an '), h('b', {}, 'edaterhater66'), '.'], btn(T('Name kopieren'), '', () => navigator.clipboard.writeText('edaterhater66').then(() => say(T('Name kopiert.')), () => say(T('Kopieren hat nicht geklappt.')))), btn(T('Server öffnen'), '', () => api('admin/open', { what: 'discord' }).catch((e) => say(e.message)))))];

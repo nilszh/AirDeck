@@ -65,6 +65,8 @@ interface ISimpleAudioVolume
 {
     [PreserveSig] int SetMasterVolume(float l, ref Guid ctx);
     [PreserveSig] int GetMasterVolume(out float l);
+    [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool m, ref Guid ctx);
+    [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool m);
 }
 
 // Setzt das Standardgerät. Dafür gibt es in Windows keinen offiziellen Weg, diese Schnittstelle nutzt die Systemsteuerung selbst.
@@ -208,34 +210,61 @@ static class Sound
     }
 
     // ---- Ton oder Mikrofone einzelner Geräte aus- und einschalten ----
-    // Eine Taste ist hier ihre Richtung ("0" = Ausgabe, "1" = Mikrofone), danach ihre Ziele: "all" oder "dev:" und die Geräte-ID.
+    // Eine Taste ist hier ihre Richtung ("0" = Ausgabe, "1" = Mikrofone), danach ihre Ziele: "all", "dev:" und die Geräte-ID
+    // oder, nur bei der Ausgabe, "app:" und der Name der EXE.
     // Windows kennzeichnet die Richtung auch in der ID, so passt kein Mikrofon zu einer Sound-Taste.
-    public static bool CanMute(string id, int flow) { return id == "all" || Valid(id) && id.StartsWith("dev:{0.0." + flow + "."); }
+    public static bool CanMute(string id, int flow) { return id == "all" || Valid(id) && (id.StartsWith("dev:{0.0." + flow + ".") || flow == 0 && id.StartsWith("app:")); }
 
-    static List<IAudioEndpointVolume> Targets(string[] key, List<IMMDevice> devices)
+    // Ein Gerät oder ein Tonkanal eines Programms
+    class Voice
     {
-        var l = new List<IAudioEndpointVolume>();
+        public IAudioEndpointVolume Device; public ISimpleAudioVolume App;
+        public int On { get { bool m; return (Device != null ? Device.GetMute(out m) : App.GetMute(out m)) == 0 ? m ? 0 : 1 : -1; } }
+        public void Mute(bool m) { Guid g = Guid.Empty; if (Device != null) Device.SetMute(m, ref g); else App.SetMute(m, ref g); }
+    }
+
+    // apps: alle Tonkanäle, nach Programm sortiert. Wird nur geholt, wenn eine Taste ein Programm nennt.
+    static Dictionary<string, List<Voice>> Apps(List<IMMDevice> devices)
+    {
+        var r = new Dictionary<string, List<Voice>>();
+        Sessions(devices, delegate(string path, ISimpleAudioVolume v) { string id = AppId(path); if (!r.ContainsKey(id)) r[id] = new List<Voice>(); r[id].Add(new Voice { App = v }); });
+        return r;
+    }
+
+    static bool NeedsApps(string[] key) { return Array.Exists(key, delegate(string t) { return t.StartsWith("app:"); }); }
+
+    static List<Voice> Targets(string[] key, List<IMMDevice> devices, Dictionary<string, List<Voice>> apps)
+    {
+        var l = new List<Voice>(); List<Voice> some;
+        if (apps != null) foreach (var t in key) if (apps.TryGetValue(t, out some)) l.AddRange(some);
         foreach (var d in devices)
         {
             if (Array.IndexOf(key, "all", 1) < 0 && Array.IndexOf(key, IdOf(d), 1) < 0) continue;
             var v = Get<IAudioEndpointVolume>(d);
-            if (v != null) l.Add(v);
+            if (v != null) l.Add(new Voice { Device = v });
         }
         return l;
     }
 
     // 1 = mindestens eins ist an, 0 = alle stumm, -1 = keins davon ist da
-    static int IsOn(List<IAudioEndpointVolume> l)
+    static int IsOn(List<Voice> l)
     {
-        int r = -1; bool m;
-        foreach (var v in l) if (v.GetMute(out m) == 0) r = Math.Max(r, m ? 0 : 1);
+        int r = -1;
+        foreach (var v in l) r = Math.Max(r, v.On);
         return r;
     }
 
     public static Dictionary<string, int> On(Dictionary<string, string[]> keys)
     {
         var r = new Dictionary<string, int>(); var all = new List<IMMDevice>[2];
-        foreach (var k in keys) { int f = k.Value[0] == "1" ? 1 : 0; r[k.Key] = IsOn(Targets(k.Value, all[f] ?? (all[f] = Devices(f)))); }
+        Dictionary<string, List<Voice>> apps = null;
+        foreach (var k in keys)
+        {
+            int f = k.Value[0] == "1" ? 1 : 0;
+            if (all[f] == null) all[f] = Devices(f);
+            if (apps == null && NeedsApps(k.Value)) apps = Apps(all[f]);
+            r[k.Key] = IsOn(Targets(k.Value, all[f], apps));
+        }
         return r;
     }
 
@@ -244,9 +273,10 @@ static class Sound
     {
         lock (gate)
         {
-            var l = Targets(key, Devices(key[0] == "1" ? 1 : 0)); int on = IsOn(l); Guid g = Guid.Empty;
+            var all = Devices(key[0] == "1" ? 1 : 0);
+            var l = Targets(key, all, NeedsApps(key) ? Apps(all) : null); int on = IsOn(l);
             if (on < 0) return -1;
-            foreach (var v in l) v.SetMute(on == 1, ref g);
+            foreach (var v in l) v.Mute(on == 1);
             return IsOn(l);
         }
     }

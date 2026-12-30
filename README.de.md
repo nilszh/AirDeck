@@ -42,18 +42,21 @@ Schließt du das Fenster, läuft AirDeck neben der Uhr weiter. Beenden kannst du
 
 ## Funktionen
 
-- **Tasten:** Programme, Spiele (Steam, Epic Games, Riot, Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG und Minecraft), Webseiten, Ordner und Befehle wie „PC sperren“. Programme und Spiele findet AirDeck selbst. Läuft ein Programm schon, holt die Taste es nach vorne.
+- **Tasten:** Programme, Spiele (Steam, Epic Games, Riot, Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG und Minecraft), Webseiten, Ordner und Befehle wie „PC sperren“, „Herunterfahren“, „Neustart“, „Ruhezustand“ und „Screenshot“ (landet im Ordner „Bilder“). Programme und Spiele findet AirDeck selbst. Läuft ein Programm schon, holt die Taste es nach vorne.
 - **Abläufe:** Eine Taste führt bis zu zehn Schritte nacheinander aus.
 - **Layouts:** bis zu acht, jedes mit mehreren Profilen. Auf Wunsch wechseln sie automatisch, zum Beispiel wenn ein Spiel läuft oder ein bestimmtes Programm vorne ist.
-- **Widgets:** Uhrzeit, Musik, PC-Leistung, Lautstärke, Akkus und GIFs. Jeder Lautstärkeregler kann etwas anderes regeln: das Standardgerät, alle Ausgabegeräte, einzelne wie Game und Voice eines Headsets oder nur bestimmte Programme. Werte zur Grafikkarte gibt es nur bei NVIDIA.
+- **Widgets:** Uhrzeit, Timer, Stoppuhr, Musik, PC-Leistung, Lautstärke, Akkus und GIFs. Ein abgelaufener Timer blinkt und piept am Handy oder Tablet, solange das Deck dort offen ist. Jeder Lautstärkeregler kann etwas anderes regeln: das Standardgerät, alle Ausgabegeräte, einzelne wie Game und Voice eines Headsets oder nur bestimmte Programme. Werte zur Grafikkarte gibt es nur bei NVIDIA.
 - **Discord:** Mikro und Sound umschalten, den Bildschirm streamen, Sprachkanal oder Server wechseln, mit einer Taste direkt in einen festen Kanal gehen und die Verbindung trennen. Einmalig brauchst du dafür eine eigene kostenlose Discord-App, AirDeck führt dich durch.
+- **OBS:** Szenen wechseln, Quellen ein- und ausblenden, Aufnahme und Stream starten oder beenden. Die Tasten zeigen, was gerade läuft. In OBS muss dafür unter „Werkzeuge“, „WebSocket-Servereinstellungen“ der WebSocket-Server eingeschaltet sein.
 - **Aussehen:** eigene Farben, Bilder und GIFs, für das ganze Deck oder einzelne Tasten. Verschieb, zoom und dreh sie, bis sie passen, und stell Helligkeit, Kontrast, Sättigung, Farbtemperatur und das Tempo von GIFs ein. Hoch- und Querformat haben ihre eigene Anordnung und ihren eigenen Ausschnitt.
 - **Akkus (optional):** ein Widget zeigt die Akkustände von Maus, Headset, Tastatur, Controller oder Handy, alle zusammen oder ein einzelnes Gerät auf einer Kachel, als Liste, mit Balken oder als Ring. Ausgelesen werden sie vom kostenlosen Programm [BatteryHub](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor), das dafür zusätzlich installiert sein muss.
-- **Audiogeräte:** das Standardgerät und das Standard-Kommunikationsgerät von Windows wechseln, für Lautsprecher und Mikrofone. Mit einer Auswahl oder mit einer Taste, die immer auf dasselbe Gerät umschaltet. Die Tasten **Sound** und **Mikro** schalten das Standardgerät stumm, bestimmte Lautsprecher oder Mikrofone oder alle.
+- **Audiogeräte:** das Standardgerät und das Standard-Kommunikationsgerät von Windows wechseln, für Lautsprecher und Mikrofone. Mit einer Auswahl oder mit einer Taste, die immer auf dasselbe Gerät umschaltet. Die Tasten **Sound** und **Mikro** schalten das Standardgerät stumm, bestimmte Lautsprecher oder Mikrofone oder alle. **Sound** geht auch für ein einzelnes Programm.
 - **Symbole:** gib jeder Taste, zum Beispiel einem Spiel, ein eigenes Bild, das Symbol aus einer .exe oder eins der eingebauten Symbole.
-- **Sicherheitsfrage:** AirDeck fragt nach, bevor eine Taste ein Spiel oder einen Stream beendet.
+- **Sicherheitsfrage:** AirDeck fragt nach, bevor eine Taste ein Spiel oder einen Stream beendet, einen OBS-Stream startet oder den PC ausschaltet.
 - **Bearbeiten:** am PC eine Taste in der Vorschau anklicken und daneben ändern oder direkt am Handy. Mit einem Rechtsklick kopierst, löschst oder fügst du Tasten ein, oder mit **Strg + C**, **Strg + V** und **Entf**. Das geht auch zwischen Layouts.
 - **Nur zum Drücken:** unter **Geräte** das Bearbeiten am Handy und Tablet abschalten. Ohne Layout-Leiste füllen die Tasten das ganze Display. Wischen nach links oder rechts wechselt das Layout.
+- **Display bleibt an:** Solange das Deck offen ist, geht das Display am Handy oder Tablet nicht von selbst aus, wie beim Anschauen eines Videos. Das beginnt nach dem ersten Tippen und braucht mehr Akku. Abschalten geht unter **Geräte**.
+- **Sicherung:** Layouts, Bilder, Regeln und Einstellungen in eine Datei sichern und wieder zurückholen, auch auf einem neuen PC.
 - **Größe:** das PC-Fenster in den Einstellungen kleiner oder größer stellen, von 80 bis 200 %, oder mit **Strg** und Plus, Minus oder Mausrad. AirDeck merkt sich, wo das Fenster war, wie groß es war und ob du zuletzt Hoch- oder Querformat angesehen hast.
 - **Sprache:** Deutsch oder Englisch. Umschalten in den Einstellungen (Zahnrad unten links), am Handy unter **Bearbeiten** oder per Rechtsklick auf das Symbol neben der Uhr. Neue Installationen starten auf Englisch.
 
@@ -70,11 +73,12 @@ Schließt du das Fenster, läuft AirDeck neben der Uhr weiter. Beenden kannst du
 - Nur gekoppelte Geräte dürfen etwas auslösen. Koppeln geht nur, solange das Fenster „Handy koppeln“ am PC offen ist.
 - Das Handy kann nur Programme und Spiele wählen, die der PC selbst gefunden hat oder die du am PC eingetragen hast, dazu Webadressen, feste Ordner und feste Befehle.
 - Die Verbindung ist im Heimnetz unverschlüsselt. Nicht in fremden WLANs verwenden.
-- Die Schrift lädt AirDeck von Google Fonts, auch am Handy. Symbole von Webseiten holt es einmal direkt von der jeweiligen Seite. Verbindest du Discord, spricht es auch mit Discord. Für Updates und ältere Versionen fragt es GitHub ab.
+- Die Schrift lädt AirDeck von Google Fonts, auch am Handy. Symbole von Webseiten holt es einmal direkt von der jeweiligen Seite. Verbindest du Discord, spricht es auch mit Discord. Mit OBS spricht es nur auf diesem PC. Für Updates und ältere Versionen fragt es GitHub ab.
+- Eine Sicherung enthält deine Layouts, Bilder, Regeln und Einstellungen, auch Webadressen und Pfade zu Programmen. Gekoppelte Geräte und die Zugänge zu Discord und OBS sind nicht dabei.
 
 ## Dateien
 
-Layouts, gekoppelte Geräte, GIFs (höchstens 50 mit je 20 MB) und Fehlermeldungen liegen in `%APPDATA%\AirDeck`.
+Layouts, gekoppelte Geräte, GIFs (höchstens 50 mit je 20 MB) und Fehlermeldungen liegen in `%APPDATA%\AirDeck`. Holst du eine Sicherung zurück, steht der Stand davor dort in `config.vorher.json`.
 
 ## Bauen
 

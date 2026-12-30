@@ -42,18 +42,21 @@ If you close the window, AirDeck keeps running next to the clock. To quit, right
 
 ## Features
 
-- **Buttons:** programs, games (Steam, Epic Games, Riot, Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG, and Minecraft), websites, folders, and commands such as locking the PC. AirDeck finds programs and games by itself. If a program is already running, the button brings it to the front.
+- **Buttons:** programs, games (Steam, Epic Games, Riot, Roblox, Battle.net, Ubisoft, EA, Rockstar, GOG, and Minecraft), websites, folders, and commands such as lock, shut down, restart, hibernate, and screenshot (saved to your Pictures folder). AirDeck finds programs and games by itself. If a program is already running, the button brings it to the front.
 - **Sequences:** one button runs up to ten steps in a row.
 - **Layouts:** up to eight, each with several profiles. On request, they switch automatically, for example when a game is running or a certain program is in front.
-- **Widgets:** time, music, PC load, volume, batteries, and GIFs. Each volume control can have its own target: the default device, all output devices, single ones such as the game and voice outputs of a headset, or just certain programs. Graphics card values are only available with NVIDIA.
+- **Widgets:** time, timer, stopwatch, music, PC load, volume, batteries, and GIFs. A finished timer flashes and beeps on your phone or tablet as long as the deck is open there. Each volume control can have its own target: the default device, all output devices, single ones such as the game and voice outputs of a headset, or just certain programs. Graphics card values are only available with NVIDIA.
 - **Discord:** toggle microphone and sound, stream your screen, switch the voice channel or server, jump straight to a fixed channel, and disconnect. This needs your own free Discord app once, and AirDeck guides you through it.
+- **OBS:** switch scenes, show and hide sources, and start or stop recording and streaming. The buttons show what is currently active. For this, the WebSocket server has to be enabled in OBS under “Tools”, “WebSocket Server Settings”.
 - **Appearance:** your own colors, pictures, and GIFs, for the whole deck or single buttons. Move, zoom, and rotate them until they fit, and adjust brightness, contrast, saturation, color temperature, and the speed of GIFs. Portrait and landscape each have their own arrangement and crop.
 - **Batteries (optional):** a widget shows the battery levels of your wireless mouse, headset, keyboard, controller, or phone, all of them or just one on a single tile, as a list, with bars, or as rings. The free program [BatteryHub](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor) reads them, so it has to be installed as well.
-- **Audio devices:** switch the Windows default device and the default communication device, for speakers and microphones. Choose from a list, or set up a button that always switches to the same device. **Sound** and **Mic** buttons mute the default device, certain speakers or microphones, or all of them.
+- **Audio devices:** switch the Windows default device and the default communication device, for speakers and microphones. Choose from a list, or set up a button that always switches to the same device. **Sound** and **Mic** buttons mute the default device, certain speakers or microphones, or all of them. **Sound** also works for a single program.
 - **Icons:** give any button, such as a game, your own picture, the icon from an .exe file, or one of the built-in icons.
-- **Safety prompt:** AirDeck asks before a button ends a game or a stream.
+- **Safety prompt:** AirDeck asks before a button ends a game or a stream, starts an OBS stream, or turns off the PC.
 - **Editing:** click a button in the preview on the PC and change it next to it, or edit right on the phone. Right-click a button to copy, paste, or delete it, or use **Ctrl + C**, **Ctrl + V**, and **Del**. This also works between layouts.
 - **Only for pressing:** turn off editing on phones and tablets under **Devices**. Without the layout bar, the buttons fill the whole display. Swipe left or right to switch the layout.
+- **Display stays on:** while the deck is open, the display of your phone or tablet doesn't turn off by itself, just like when watching a video. This starts after the first tap and uses more battery. You can turn it off under **Devices**.
+- **Backup:** save layouts, pictures, rules, and settings to a file and restore them, even on a new PC.
 - **Size:** make the PC window smaller or larger in the settings, from 80% to 200%, or with **Ctrl** and plus, minus, or the mouse wheel. AirDeck remembers where the window was, how large it was, and whether you last looked at portrait or landscape.
 - **Language:** English or German. Switch in the settings (gear at the bottom left), on the phone under **Edit**, or by right-clicking the icon next to the clock. New installations start in English.
 
@@ -70,11 +73,12 @@ If you close the window, AirDeck keeps running next to the clock. To quit, right
 - Only paired devices can trigger anything. Pairing only works while the pairing window is open on the PC.
 - The phone can only choose programs and games that the PC found itself or that you added on the PC, plus web addresses, fixed folders, and fixed commands.
 - The connection on your home network is not encrypted. Don't use it on other people's Wi-Fi.
-- AirDeck loads its font from Google Fonts, on the phone too, and fetches website icons once, directly from each site. If you connect Discord, it also talks to Discord. To look for updates and older versions, it asks GitHub.
+- AirDeck loads its font from Google Fonts, on the phone too, and fetches website icons once, directly from each site. If you connect Discord, it also talks to Discord. It talks to OBS only on this PC. To look for updates and older versions, it asks GitHub.
+- A backup contains your layouts, pictures, rules, and settings, including web addresses and paths to programs. Paired devices and the access to Discord and OBS are not included.
 
 ## Files
 
-Layouts, paired devices, GIFs (up to 50, 20 MB each), and error messages are in `%APPDATA%\AirDeck`.
+Layouts, paired devices, GIFs (up to 50, 20 MB each), and error messages are in `%APPDATA%\AirDeck`. When you restore a backup, the previous state is kept there in `config.vorher.json`.
 
 ## Building
 

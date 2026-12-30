@@ -88,6 +88,16 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .tall .ctl{flex-direction:column}
 .tall .ctl button{flex:none;width:100%}
 .gif{padding:0;align-items:center}
+/* Timer und Stoppuhr */
+.count .ctl button:first-child{flex:1.4}
+.tall.count{justify-content:space-between}
+.tall.count .ctl{display:grid;grid-template-columns:1fr 1fr}
+.tall.count .ctl button:is(:first-child,:nth-child(2):last-child){grid-column:1/-1}
+.ring{animation:ring 1s infinite}
+@keyframes ring{0%,49%{background:#C9343A}50%,100%{background:#5A1D20}}
+@media (prefers-reduced-motion:reduce){.ring{animation:none;background:#C9343A}}
+.ring .ctl button{background:#fff;color:#17191C;font-size:17px}
+#alarm{position:fixed;z-index:6;width:max-content;top:14px;left:50%;transform:translateX(-50%);min-height:52px;max-width:calc(100vw - 28px);padding:0 22px;border-radius:16px;background:#C9343A;color:#fff;font-weight:700;box-shadow:0 8px 30px #000A}
 .gif img{position:absolute;inset:0;width:100%;height:100%}
 .gifs{flex:1 0 180px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;align-content:start}
 .gifs div{display:flex;flex-direction:column;gap:6px}
@@ -283,6 +293,9 @@ dialog::backdrop{background:#000A}
 .vh .sml{min-width:0}
 .low .vh{flex:1;flex-direction:column;align-items:flex-start;gap:0}
 .low .volume:not(.tall) .ctl{flex:1;width:auto;min-width:0}
+.low .count:not(.tall){flex-direction:row;align-items:center;gap:8px}
+.low .count:not(.tall) .big{flex:none;font-size:22px}
+.low .count:not(.tall) .ctl{flex:1;width:auto;min-width:0;gap:4px}
 .low .perf{gap:0}
 .low .row,.low .row span{font-size:13px;line-height:16px}
 .low .gif{padding:0!important}
@@ -418,6 +431,7 @@ dialog .bar p:empty{display:none}
   <div id="grid"></div>
   <p id="msg" role="status"></p>
 </main>
+<button id="alarm" hidden>Timer abgelaufen. Ausschalten</button>
 <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
 <script>
 'use strict';
@@ -445,6 +459,10 @@ const ICONS = {
   speaker: 'M6 3h12v18H6zM12 11a3.500 3.500 0 1 0 0 7a3.500 3.500 0 0 0 0-7M12 6.500v.1', desk: 'M9 3h6v8a3 3 0 0 1-6 0zM12 14v6M7 20h10M9 7h6',
   mouse: 'M12 3a6 6 0 0 0-6 6v6a6 6 0 0 0 12 0V9a6 6 0 0 0-6-6zM12 7v3', keys: 'M3 6h18v12H3zM7 10v.1M11 10v.1M15 10v.1M7 14h10', phone: 'M7 2h10v20H7zM11 19h2', battery: 'M3 8h15v8H3zM21 11v2M6 11v2M9 11v2',
   edit: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
+  power: 'M12 3v9M7 6.500a8 8 0 1 0 10 0', restart: 'M20 11A8 8 0 1 0 18 17M20 5v6h-6', moon: 'M20 14A8.500 8.500 0 1 1 10 4a7 7 0 0 0 10 10z', shot: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 9h6v6H9z',
+  rec: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 8.500a3.500 3.500 0 1 0 0 7a3.500 3.500 0 0 0 0-7', live: 'M12 10.500a1.500 1.500 0 1 0 0 3a1.500 1.500 0 0 0 0-3M8 8a5.500 5.500 0 0 0 0 8M16 8a5.500 5.500 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
+  scene: 'M3 9h18v11H3zM3 9l2-5h16l-2 5M9 4L7 9M15 4l-2 5', eye: 'M2 12c5-9 15-9 20 0c-5 9-15 9-20 0M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6',
+  timer: 'M12 6a7.500 7.500 0 1 0 0 15a7.500 7.500 0 0 0 0-15M12 10v4l2.500 1.500M9.500 2.500h5', watch: 'M12 6a7.500 7.500 0 1 0 0 15a7.500 7.500 0 0 0 0-15M12 13.500V10M9.500 2.500h5M12 2.500V6M18 6l1.500 1.500',
   prev: 'M19 5L9 12l10 7zM5 5v14', next: 'M5 5l10 7l-10 7zM19 5v14', pause: 'M8 5v14M16 5v14', start: 'M7 5l12 7l-12 7z', vol: 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6'
 };
 const COLORS = { Blau: '#2F62C9', Grün: '#23774A', Violett: '#7350BD', Rot: '#BB3B3B', Türkis: '#1C7480', Orange: '#AD541B', Grau: '#434A54' };
@@ -456,10 +474,20 @@ const FOLDERS = { desktop: 'Desktop', docs: T('Dokumente'), downloads: 'Download
 const CMDS = { mic: [T('Mikro an / aus'), 'mic', T('Mikro')], lock: [T('PC sperren'), 'lock'], lastgame: [T('Letztes Spiel starten'), 'game'], closegame: [T('Spiel beenden'), 'stop'], play: [T('Wiedergabe / Pause'), 'start'], prev: [T('Voriger Titel'), 'prev'], next: [T('Nächster Titel'), 'next'], volup: [T('Lauter'), 'vol'], voldown: [T('Leiser'), 'vol'], volmute: [T('Sound an / aus'), 'vol', 'Sound'],
   dcmic: [T('Discord: Mikro an / aus'), 'mic', T('DC Mikro')], dcsound: [T('Discord: Sound an / aus'), 'head', 'DC Sound'], dcstream: [T('Discord: Bildschirm streamen an / aus'), 'screen', 'DC Stream'],
   dcchannel: [T('Discord: Kanal wechseln'), 'users', T('DC Kanal')], dcserver: [T('Discord: Server und Kanal wechseln'), 'server', 'DC Server'], dcleave: [T('Discord: Verbindung trennen'), 'hang', T('DC Trennen')],
+  shutdown: [T('PC herunterfahren'), 'power', T('Ausschalten')], restart: [T('PC neu starten'), 'restart', T('Neustart')], hibernate: [T('PC in den Ruhezustand'), 'moon', T('Ruhezustand')], screenshot: [T('Screenshot vom PC'), 'shot', 'Screenshot'],
+  obsrec: [T('OBS: Aufnahme an / aus'), 'rec', T('Aufnahme')], obsstream: [T('OBS: Stream an / aus'), 'live', 'OBS Stream'],
   audioout: [T('Lautsprecher wechseln'), 'speaker', T('Lautsprecher')], audioin: [T('Mikrofon wechseln'), 'desk', T('Mikrofon')] };
 // Ein fester Kanal steht als „dcroom:Nummer“ in der Taste, die Beschriftung nennt Kanal und Server.
 const isRoom = (a) => a.type === 'cmd' && a.id.startsWith('dcroom'), roomName = (a) => T('Discord: fester Kanal') + (a.id.includes(':') && a.label ? ': ' + a.label : '');
 const roomOf = (c, server) => ({ type: 'cmd', id: 'dcroom:' + c.id, label: c.name + ' · ' + server.name, short: c.name, icon: 'room' });
+// Eine Szene heißt „obsscene:Szene“, eine Quelle „obssource:Szene/Quelle“, die Namen wie in einer Adresse verschlüsselt.
+const isScene = (a) => a.type === 'cmd' && a.id.startsWith('obsscene:'), isSource = (a) => a.type === 'cmd' && a.id.startsWith('obssource:'), isObs = (a) => isScene(a) || isSource(a);
+const obsOf = (scene, source) => (source === undefined ? { type: 'cmd', id: 'obsscene:' + encodeURIComponent(scene), label: scene, short: scene, icon: 'scene' } : { type: 'cmd', id: 'obssource:' + encodeURIComponent(scene) + '/' + encodeURIComponent(source), label: source + ' · ' + scene, short: source, icon: 'eye' });
+const OBS_PICK = [['scene', T('OBS: Szene wechseln')], ['source', T('OBS: Quelle ein- / ausblenden')]];
+const obsLabel = (a) => a.label || a.id.slice(a.id.indexOf(':') + 1).split('/').reverse().map(decodeURIComponent).join(' · ');
+const obsName = (a) => OBS_PICK[isSource(a) ? 1 : 0][1] + ': ' + obsLabel(a);
+// Symbol für jeden Befehl, auch für die mit festem Ziel
+const cmdIcon = (a) => (CMDS[a.id] || ['', isSound(a) ? (a.id[3] === 'o' ? 'speaker' : 'desk') : isScene(a) ? 'scene' : isSource(a) ? 'eye' : 'room'])[1];
 // Ein festes Audiogerät heißt „snd“, dann o oder i (Lautsprecher, Mikrofon), dann b, d oder c (beides, Standardgerät, Kommunikation).
 const ROLES = [['b', T('Beides')], ['d', T('Standardgerät')], ['c', T('Kommunikation')]];
 const SOUNDS = ['o', 'i'].flatMap((o) => ROLES.map(([r, t]) => [o + r, (o === 'o' ? T('Lautsprecher') : T('Mikrofon')) + ', ' + (r === 'b' ? T('Standard und Kommunikation') : t)]));
@@ -470,10 +498,10 @@ const soundOf = (x, what) => ({ type: 'cmd', id: 'snd' + what + ':' + x.id, labe
 const PICKS = ['dcchannel', 'dcserver', 'audioout', 'audioin']; // öffnen eine Auswahl, passen also in keinen Ablauf
 // Diese Befehle zeigen ihren Stand: grün = an, rot und durchgestrichen = aus, grau = unbekannt.
 const SWITCH = { 1: ['#1E8A4C', T('an')], 0: ['#C9343A', T('aus')], [-1]: ['#59616B', T('nicht verbunden')] };
-const isSwitch = (a) => a.type === 'cmd' && ['mic', 'volmute', 'dcmic', 'dcsound', 'dcstream'].includes(a.id);
+const isSwitch = (a) => a.type === 'cmd' && (['mic', 'volmute', 'dcmic', 'dcsound', 'dcstream', 'obsrec', 'obsstream'].includes(a.id) || isSource(a));
 // Sound und Mikro können statt des Standardgeräts auch bestimmte Geräte oder alle schalten: vol = [{ id, name }] wie beim Lautstärke-Widget.
 const isMute = (a) => a.type === 'cmd' && ['mic', 'volmute'].includes(a.id);
-const WIDGETS = { clock: T('Uhrzeit'), music: T('Musik'), perf: T("PC-Leistung"), volume: T("Lautstärke"), battery: T('Akkus'), gif: "GIF" };
+const WIDGETS = { clock: T('Uhrzeit'), music: T('Musik'), perf: T("PC-Leistung"), volume: T("Lautstärke"), battery: T('Akkus'), timer: 'Timer', stopwatch: T('Stoppuhr'), gif: "GIF" };
 
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const params = new URLSearchParams(location.hash.slice(1));
@@ -762,11 +790,11 @@ let clocks = [];
 (function beat() { clocks.forEach((f) => f()); setTimeout(beat, 1005 - Date.now() % 1000); })();
 // Mit Sekunden wird die Uhrzeit so weit verkleinert, bis sie ins Feld passt.
 function fitClocks() {
-  for (const box of document.querySelectorAll('#grid .secs')) {
-    const big = box.querySelector('.big'), last = box.lastElementChild;
+  for (const box of document.querySelectorAll('#grid .secs,#grid .count')) {
+    const big = box.querySelector('.big'), last = box.lastElementChild, beside = getComputedStyle(box).flexDirection === 'row'; // Zahl und Knöpfe nebeneinander
     big.style.fontSize = '';
     let px = parseFloat(getComputedStyle(big).fontSize);
-    const out = () => { const b = box.getBoundingClientRect(), a = big.getBoundingClientRect(), z = last.getBoundingClientRect(); return a.left < b.left + 5 || a.right > b.right - 8 || a.top < b.top + 3 || (z.height ? z.bottom : a.bottom) > b.bottom - 3; };
+    const out = () => { const b = box.getBoundingClientRect(), a = big.getBoundingClientRect(), z = last.getBoundingClientRect(); return a.left < b.left + 5 || a.right > (beside && z.width ? z.left - 4 : b.right - 8) || a.top < b.top + 3 || (z.height ? z.bottom : a.bottom) > b.bottom - 3; };
     while (px > 11 && out()) big.style.fontSize = (px -= 1) + 'px';
   }
 }
@@ -883,6 +911,8 @@ function widget(it) {
     box.append(...(tall ? [el('div', { className: 'ctl' }, plus), v, cap, el('div', { className: 'ctl' }, minus)] : [own ? el('div', { className: 'vh' }, v, cap) : v, el('div', { className: 'ctl' }, minus, plus)]));
     if (tall) box.style.justifyContent = 'space-between';
     live.push((s) => { const n = volOf(s, it); v.textContent = n < 0 ? '–' : n + (tall ? '' : ' %'); });
+  } else if (it.widget === 'timer' || it.widget === 'stopwatch') {
+    counter(box, it, tall);
   } else if (it.widget === 'battery') {
     let was = '';
     live.push((s) => { const now = JSON.stringify(s.bat || ''); if (now !== was) { was = now; paintBats(box, it, s.bat || { state: 'wait', devices: [] }, it[geo().span] || 'h'); } });
@@ -896,6 +926,64 @@ function widget(it) {
   }
   return box;
 }
+
+// ---- Timer und Stoppuhr ----
+// Sie laufen auf diesem Gerät weiter, auch auf einem anderen Layout und nach dem Neuladen. Der Stand hängt an der Kennung „tid“.
+// Timer: { dur, set, end, left }, Stoppuhr: { from, sum }, alles in Millisekunden. end und from sind Uhrzeiten und fehlen, wenn nichts läuft.
+const counts = (() => { try { return JSON.parse(store.get('counts')) || {}; } catch { return {}; } })();
+function countOf(it) {
+  const c = counts[it.tid];
+  if (it.widget === 'stopwatch') return c || { sum: 0 };
+  return c && c.dur === it.dur ? c : { dur: it.dur, set: (it.dur || 300) * 1000 }; // am PC neu eingestellt
+}
+function setCount(it, c) { counts[it.tid] = c; store.set('counts', JSON.stringify(counts)); quiet(); beatCounts(); }
+const rings = (c) => !!c.end && c.end <= Date.now();
+const clockText = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), two = (n) => String(n).padStart(2, '0'); return (s >= 3600 ? (s / 3600 | 0) + ':' : '') + two((s / 60 | 0) % 60) + ':' + two(s % 60); };
+let counters = [];
+function counter(box, it, tall) {
+  const big = el('span', { className: 'big' }), ctl = el('div', { className: 'ctl' }), watch = it.widget === 'stopwatch';
+  box.classList.add('count'); box.append(big, ctl);
+  const b = (ic, name, f) => el('button', { ariaLabel: name, disabled: edit, onclick: () => { f(countOf(it)); show(); } }, ICONS[ic] ? icon(ic) : ic);
+  const more = (by) => (c) => { const m = 60000, step = c.set + (by < 0 ? -1 : 0) >= 10 * m ? 5 * m : m; setCount(it, { dur: it.dur, set: Math.max(m, Math.min(86340000, by < 0 ? Math.ceil(c.set / step - 1) * step : Math.floor(c.set / step + 1) * step)) }); };
+  let was = '', len = 0;
+  function show() {
+    const c = countOf(it), ring = !watch && rings(c), run = watch ? !!c.from : !!c.end, held = watch ? c.sum > 0 : c.left > 0, now = ring ? 'ring' : run ? 'run' : held ? 'held' : 'idle';
+    big.textContent = watch ? clockText(Math.floor((c.sum + (c.from ? Date.now() - c.from : 0)) / 1000) * 1000) : clockText(c.end ? c.end - Date.now() : c.left || c.set);
+    if (now !== was) {
+      was = now;
+      box.classList.toggle('ring', ring);
+      const again = b('restart', T('Zurücksetzen'), (x) => setCount(it, watch ? { sum: 0 } : { dur: it.dur, set: x.set }));
+      const go = b('start', T('Starten'), (x) => setCount(it, watch ? { sum: x.sum, from: Date.now() } : { dur: it.dur, set: x.set, end: Date.now() + (x.left || x.set) }));
+      const hold = b('pause', T('Anhalten'), (x) => setCount(it, watch ? { sum: x.sum + Date.now() - x.from } : { dur: it.dur, set: x.set, left: Math.max(1, x.end - Date.now()) }));
+      ctl.replaceChildren(...(ring ? [b(T('Stopp'), T('Timer ausschalten'), (x) => setCount(it, { dur: it.dur, set: x.set }))] : run ? [hold, again] : held ? [go, again] : watch ? [go] : [go, b('−', T('Kürzer'), more(-1)), b('+', T('Länger'), more(1))]));
+    }
+    if (len !== big.textContent.length) { len = big.textContent.length; if (box.isConnected) fitClocks(); }
+  }
+  show(); counters.push(show);
+}
+// Läuft ein Timer ab, klingelt er eine Minute lang und blinkt, bis man ihn ausschaltet. Liegt er auf einem anderen Layout, kommt der Knopf oben.
+let sound = null, rang = 0;
+function quiet() { if (navigator.vibrate) navigator.vibrate(0); }
+function beep() {
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if (!sound || sound.state !== 'running') return;
+  for (const at of [0, .18, .36]) {
+    const o = sound.createOscillator(), g = sound.createGain(), t = sound.currentTime + at;
+    o.frequency.value = 988; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + .15);
+    o.connect(g).connect(sound.destination); o.start(t); o.stop(t + .16);
+  }
+}
+function beatCounts() {
+  counters.forEach((f) => f());
+  if (BARE) return;
+  const now = Date.now();
+  for (const id in counts) if (counts[id].end && now - counts[id].end > 3600000) { const { dur, set } = counts[id]; counts[id] = { dur, set }; store.set('counts', JSON.stringify(counts)); } // eine Stunde lang nicht bemerkt
+  const ringing = Object.keys(counts).filter((id) => rings(counts[id])), here = current() ? current().items.map((x) => x.tid) : [], far = ringing.filter((id) => !here.includes(id));
+  $('alarm').hidden = !far.length || $('deck').hidden;
+  if (ringing.some((id) => now - counts[id].end < 60000) && now - rang > 1200) { rang = now; beep(); }
+}
+$('alarm').onclick = () => { for (const id in counts) if (rings(counts[id])) { const { dur, set } = counts[id]; counts[id] = { dur, set }; } store.set('counts', JSON.stringify(counts)); quiet(); beatCounts(); };
+setInterval(beatCounts, 200);
 
 // Akkus: bis drei Geräte mit Namen, sonst nur Symbol und Prozent. Auf einem einzelnen Platz groß ein Gerät oder klein bis zu drei. bats = [{ id, name, kind }], leer sind alle verbundenen.
 const BAT_ICON = { headset: 'head', earbuds: 'head', headphones: 'head', mouse: 'mouse', keyboard: 'keys', gamepad: 'game', controller: 'game', phone: 'phone' };
@@ -961,16 +1049,16 @@ function volRows(vol, c) {
   const has = (id) => vol.some((x) => x.id === id), of = (p, l) => [...l.map((x) => [x, x.name, has(x.id), false]), ...vol.filter((x) => x.id.startsWith(p) && !l.some((y) => y.id === x.id)).map((x) => [x, x.name, true, true])];
   return [['', [[null, T('Standardgerät von Windows'), !vol.length, false], [{ id: 'all', name: '' }, T('Alle Ausgabegeräte'), has('all'), false]]], [T('Ausgabegeräte'), of('dev:', c.devices)], [T('Programme'), of('app:', c.apps)]];
 }
-// Dasselbe für Tasten zum Stummschalten. l sind die Geräte aus muteDevices.
-const muteRows = (it, l) => { const mic = it.action.id === 'mic', [[, top], [, devs]] = volRows(it.vol, { devices: l, apps: [] }); return [['', top.map((r) => (mic && r[0] ? [r[0], T('Alle Mikrofone'), r[2], r[3]] : r))], [mic ? T('Mikrofone') : T('Ausgabegeräte'), devs]]; };
-const muteDevices = (it, get) => get(it.action.id === 'mic' ? 'audio/in' : 'audio/out').then((j) => j.devices.map((x) => ({ id: 'dev:' + x.id, name: x.name })));
+// Dasselbe für Tasten zum Stummschalten. l ist die Auswahl aus muteDevices. Einzelne Programme gibt es nur beim Sound.
+const muteRows = (it, l) => { const mic = it.action.id === 'mic', rows = volRows(it.vol, l || { devices: [], apps: [] }); return !mic ? rows : [['', rows[0][1].map((r) => (r[0] ? [r[0], T('Alle Mikrofone'), r[2], r[3]] : r))], [T('Mikrofone'), rows[1][1]]]; };
+const muteDevices = (it, get) => (it.action.id === 'mic' ? get('audio/in').then((j) => ({ devices: j.devices.map((x) => ({ id: 'dev:' + x.id, name: x.name })), apps: [] })) : get('audio'));
 
 const pics = {};
 function paintSwitch(b, it, s) {
   const id = isMute(it.action) && it.vol && it.vol.length ? 'mute:' + it.id : it.action.id, on = s.sw && id in s.sw ? s.sw[id] : -1;
   if (b.dataset.on === String(on)) return;
   b.dataset.on = on;
-  const [color, word] = SWITCH[on], t = b.querySelector('.tile'), own = it.own && !ICONS[it.own], svg = icon(ICONS[it.own] ? it.own : CMDS[it.action.id][1]);
+  const [color, word] = SWITCH[on], t = b.querySelector('.tile'), own = it.own && !ICONS[it.own], svg = icon(ICONS[it.own] ? it.own : cmdIcon(it.action));
   if (own) svg.replaceChildren(); // ein eigenes Bild bleibt, der Stand zeigt sich als Strich und farbiger Rand
   if (on === 0) for (const [w, c] of [[5.5, color], [2, 'currentColor']]) {
     const p = document.createElementNS(svg.namespaceURI, 'path');
@@ -1202,7 +1290,7 @@ function draw() {
   if (BARE && pressed) { drawLater = true; return; }
   $('deck').classList.toggle('nobar', hiddenBar());
   drawTabs();
-  live = []; clocks = [];
+  live = []; clocks = []; counters = [];
   const l = current(), grid = $('grid');
   if (!l) return;
   shown = l.id + rev;
@@ -1232,7 +1320,7 @@ function draw() {
     const b = el('button', { className: 'cell key s' + (it[g.span] || '1'), onclick: () => (edit ? tap(it[g.pos]) : press(it)) }, tile(it), el('b', {}, stockName(it)));
     if (isStream(it)) holdable(b);
     b.style.setProperty('--c', [1, 3, 5].map((i) => parseInt(it.color.slice(i, i + 2), 16)).join(' '));
-    live.push((s) => b.classList.toggle('run', s.running.includes(it.id)));
+    live.push((s) => b.classList.toggle('run', isScene(it.action) ? !!s.sw && s.sw[it.action.id] === 1 : s.running.includes(it.id)));
     if (isSwitch(it.action)) { paintSwitch(b, it, state || {}); live.push((s) => paintSwitch(b, it, s)); }
     place(b, it);
   }
@@ -1299,27 +1387,38 @@ function holdable(b) {
 function press(it) {
   if (navigator.vibrate) navigator.vibrate(15);
   const steps = it.action.type === 'macro' ? it.action.steps : [it.action], has = (id) => steps.some((a) => a.type === 'cmd' && a.id === id);
-  const live = !!(state && state.sw && state.sw.dcstream === 1), game = (state && state.game) || '', run = () => { say(stockName(it) + ' …'); send('press', { id: it.id }); };
+  const live = !!(state && state.sw && state.sw.dcstream === 1), game = (state && state.game) || '', run = (more) => { say(stockName(it) + ' …'); send('press', { id: it.id, sure: true, ...more }); };
   if (isStream(it) && !(state && state.sw && state.sw.dcstream === 1)) return openShare();
   if (it.action.type === 'cmd' && ['dcchannel', 'dcserver'].includes(it.action.id)) return openVoice(it.action.id === 'dcchannel');
   if (it.action.type === 'cmd' && has('dcleave')) return leaveVoice();
   if (it.action.type === 'cmd' && ['audioout', 'audioin'].includes(it.action.id)) return openAudio(it.action.id === 'audioout');
+  // Fragen vor dem Ausschalten. Ein Ablauf nennt dabei auch, was er noch beendet.
+  const off = Object.keys(POWER).find(has), cast = state && state.sw ? state.sw.obsstream : -1;
+  if (it.action.type === 'cmd' && off) return ask(...POWER[off].slice(0, 2), run, POWER[off][2]);
+  // „on“ statt umschalten: Hat sich der Stand inzwischen geändert, passiert nicht das Gegenteil.
+  if (it.action.type === 'cmd' && has('obsstream') && cast >= 0) return cast ? ask(T('OBS-Stream beenden?'), T('Willst du deinen Stream wirklich beenden?'), () => run({ on: false })) : ask(T('OBS-Stream starten?'), T('Damit gehst du mit deinem Bild aus OBS live.'), () => run({ on: true }), T('Starten'));
   const moves = steps.some(isRoom);
   if (isRoom(it.action)) return live ? ask(T('Kanal wechseln?'), T('Damit beendest du auch deinen Discord-Stream.'), run) : run();
   if (it.action.type === 'cmd' && has('closegame') && !game) return say(T('Es läuft kein erkanntes Spiel.'));
-  const ends = [has('closegame') && game, (has('dcstream') || has('dcleave') || moves) && live && T('deinen Discord-Stream')].filter(Boolean);
+  const ends = [has('closegame') && game, (has('dcstream') || has('dcleave') || moves) && live && T('deinen Discord-Stream'), has('obsstream') && cast === 1 && T('deinen OBS-Stream')].filter(Boolean);
+  if (off) return ask(T('„') + it.name + T('“ ausführen?'), POWER[off][3] + (ends.length ? ' ' + T('Damit beendest du ') + ends.join(T(' und ')) + '.' : ''), run, T('Ja, ausführen'));
   if (!ends.length) return run();
   // „stop“ statt umschalten: Ist der Stream inzwischen aus, soll das Ja keinen neuen starten.
   if (isStream(it)) return ask(T('Stream beenden?'), T('Willst du deinen Discord-Stream wirklich beenden?'), () => { say(T('Beendet den Stream …')); send('share', { how: 'stop' }); });
   ask(it.action.type === 'macro' ? T('„') + it.name + T('“ ausführen?') : T('Spiel beenden?'), it.action.type === 'macro' ? T('Damit beendest du ') + ends.join(T(' und ')) + '.' : T('Willst du ') + game + T(' wirklich beenden? Nicht Gespeichertes kann verloren gehen.'), run);
 }
+const POWER = {
+  shutdown: [T('PC herunterfahren?'), T('Alle Programme werden geschlossen. Nicht Gespeichertes kann verloren gehen.'), T('Herunterfahren'), T('Dabei fährt der PC herunter. Nicht Gespeichertes kann verloren gehen.')],
+  restart: [T('PC neu starten?'), T('Alle Programme werden geschlossen. Nicht Gespeichertes kann verloren gehen.'), T('Neu starten'), T('Dabei startet der PC neu. Nicht Gespeichertes kann verloren gehen.')],
+  hibernate: [T('PC in den Ruhezustand?'), T('Das Deck geht erst wieder, wenn du den PC am Gehäuse oder an der Tastatur weckst.'), T('Ruhezustand'), T('Dabei geht der PC in den Ruhezustand.')]
+};
 // Rückfrage vor allem, was etwas beendet. „Abbrechen“ steht vorne und ist vorausgewählt.
-function ask(title, text, yes) {
+function ask(title, text, yes, word) {
   const d = $('sheet');
   d.classList.remove('wide');
   d.replaceChildren(el('h1', { id: 'sheetTitle' }, title), el('p', {}, text), el('div', { className: 'two' },
     el('button', { type: 'button', className: 'btn', onclick: () => d.close() }, T('Abbrechen')),
-    el('button', { type: 'button', className: 'btn stop', onclick: () => { d.close(); yes(); } }, T('Ja, beenden'))));
+    el('button', { type: 'button', className: 'btn stop', onclick: () => { d.close(); yes(); } }, word || T('Ja, beenden'))));
   d.classList.add('ask');
   openBox(d);
 }
@@ -1666,7 +1765,7 @@ function act(f) {
 }
 const full = () => { say(T('Dafür ist nicht genug Platz. Entferne zuerst ein Widget.'), true); return null; };
 if (BARE) Object.assign(deck, {
-  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, isRoom, roomName, roomOf, SOUNDS, isSound, soundName, soundOf, WIDGETS, TYPE_ICON, tile, cropper, fxer, isSwitch, sizeOf, name: stockName, volName, volPick, volRows, isMute, muteRows, muteDevices, batPick, batRows, BAT_ICON, BAT_STYLES },
+  kit: { obsLabel, isObs, isScene, isSource, obsOf, obsName, OBS_PICK, cmdIcon, ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, isRoom, roomName, roomOf, SOUNDS, isSound, soundName, soundOf, WIDGETS, TYPE_ICON, tile, cropper, fxer, isSwitch, sizeOf, name: stockName, volName, volPick, volRows, isMute, muteRows, muteDevices, batPick, batRows, BAT_ICON, BAT_STYLES },
   now() {
     const l = current(), it = l && sel.length ? at(sel[0]) : null;
     return l ? { layout: l, item: it || null, span: it ? it[geo().span] || '1' : '', moving: moving >= 0, state } : null;
@@ -1969,7 +2068,7 @@ async function openSheet(old) {
     if (f.type === 'game') return library.games.map((x) => ({ type: 'game', id: x.id, label: x.name }));
     if (f.type === 'folder') return Object.entries(FOLDERS).map(([id, label]) => ({ type: 'folder', id, label }));
     if (f.type === 'cmd' && f.menu) return f.menu;
-    if (f.type === 'cmd') return [...Object.entries(CMDS).map(([id, c]) => ({ type: 'cmd', id, label: c[0], short: c[2] })), { go: () => rooms(''), label: roomName(f), on: isRoom(f) }, { go: sounds, label: soundName(f), on: isSound(f) }];
+    if (f.type === 'cmd') return [...Object.entries(CMDS).map(([id, c]) => ({ type: 'cmd', id, label: c[0], short: c[2] })), { go: () => rooms(''), label: roomName(f), on: isRoom(f) }, { go: sounds, label: soundName(f), on: isSound(f) }, ...OBS_PICK.map(([k, t]) => { const on = k === 'scene' ? isScene(f) : isSource(f); return { go: () => scenes(k), label: on ? obsName(f) : t, on }; })];
     const out = f.steps.slice(), add = (x) => { if (!out.some((y) => same(x, y))) out.push(x); };
     layouts.forEach((l) => l.items.forEach((it) => { if (it.kind === 'key' && it.action.type !== 'macro' && !PICKS.includes(it.action.id)) add({ ...it.action, label: stockName(it) }); }));
     library.apps.forEach((x) => add({ type: 'app', id: x.id, label: x.name }));
@@ -1982,6 +2081,9 @@ async function openSheet(old) {
     try { const j = await api(path); err.textContent = ''; then(j); } catch (e) { err.textContent = e.known ? e.message : T('Der PC antwortet nicht.'); }
   };
   const rooms = (id) => ask1(id ? 'voice/' + id : 'voice', (j) => (j.channels ? step(j.channels.map((c) => { const r = roomOf(c, j.server); return { ...r, label: c.name, full: r.label }; }), () => rooms('')) : step(j.servers.map((s) => ({ go: () => rooms(s.id), label: s.name })), () => step(null))));
+  // OBS: eine Szene oder erst die Szene und dann eine Quelle darin
+  const row = (r, label) => ({ ...r, label, full: r.label });
+  const scenes = (k) => ask1('obs', (j) => { const first = () => step(j.scenes.map((s) => (k === 'scene' ? row(obsOf(s.name), s.name) : { label: s.name, go: () => step(s.sources.map((q) => row(obsOf(s.name, q), q)), first) })), () => step(null)); first(); });
   // Festes Audiogerät: erst wofür, dann das Gerät
   const sounds = () => step(SOUNDS.map(([what, label]) => ({ label, go: () => ask1(what[0] === 'o' ? 'audio/out' : 'audio/in', (j) => step(j.devices.map((x) => { const r = soundOf(x, what); return { ...r, label: x.name, full: r.label }; }), sounds)) })), () => step(null));
   function fill() {
@@ -2009,7 +2111,7 @@ async function openSheet(old) {
     if (f.type === 'url' && f.id && !/^https?:\/\//i.test(f.id)) f.id = 'https://' + f.id;
     const bad = !f.name.trim() ? T('Gib der Taste einen Namen.') : f.type === 'macro' ? (f.steps.length ? '' : T('Wähle mindestens einen Schritt.')) : f.id ? '' : f.type === 'url' ? T('Gib eine Adresse ein.') : T('Wähle etwas aus der Liste.');
     if (bad) { err.textContent = bad; return; }
-    const it = { span: "1", wspan: "1", ...(old && { slot: old.slot, wide: old.wide, span: old.span, wspan: old.wspan, under: old.under, ...(old.bg && { bg: old.bg }), ...(f.type === a.type && f.id === (a.id || '') && { ...(old.own && { own: old.own }), ...(old.vol && { vol: old.vol }) }) }), [geo().pos]: slot, kind: "key", name: f.name.trim(), ...(f.named && { named: true }), color: f.color, icon: f.icon || (f.type === 'cmd' ? (CMDS[f.id] || ['', isSound(f) ? (f.id[3] === 'o' ? 'speaker' : 'desk') : 'room'])[1] : TYPE_ICON[f.type]), action: f.type === 'macro' ? { type: 'macro', steps: f.steps } : { type: f.type, id: f.id, label: f.label || f.name } };
+    const it = { span: "1", wspan: "1", ...(old && { slot: old.slot, wide: old.wide, span: old.span, wspan: old.wspan, under: old.under, ...(old.bg && { bg: old.bg }), ...(f.type === a.type && f.id === (a.id || '') && { ...(old.own && { own: old.own }), ...(old.vol && { vol: old.vol }) }) }), [geo().pos]: slot, kind: "key", name: f.name.trim(), ...(f.named && { named: true }), color: f.color, icon: f.icon || (f.type === 'cmd' ? cmdIcon(f) : TYPE_ICON[f.type]), action: f.type === 'macro' ? { type: 'macro', steps: f.steps } : { type: f.type, id: f.id, label: f.label || f.name } };
     const l = layouts.find((x) => x.id === home); // Auto kann inzwischen umgeschaltet haben
     const undo = l.items, was = mode;
     l.items = undo.filter((x) => x !== old); l.items.push(it);
@@ -2035,6 +2137,7 @@ async function tick() {
     const s = await api('state'), was = state;
     if (volWait && was) keepVol(s, was);
     state = s;
+    keepAwake();
     // Wurde am PC ein Layout für dieses Gerät gewählt oder gelöst, gilt das sofort.
     if (!LOCAL && !edit && (store.get('own') || '') !== s.own) { store.set('own', s.own); mode = 'auto'; store.set('mode', mode); was && (was.why = ''); }
     // Auto am PC an- oder ausgeschaltet: gilt sofort auf jedem Gerät.
@@ -2064,6 +2167,44 @@ async function tick() {
   } catch (e) { if (!e.known) { $('pc').textContent = T('Keine Verbindung'); $("pc").className = "off"; $("deck").classList.add("lost"); } }
   ticking = false;
 }
+// ---- Display anlassen ----
+// Der offizielle Weg gilt nur für Seiten mit HTTPS. Im Heimnetz hält stattdessen ein winziges Video das Display wach, wie beim Anschauen eines Films.
+// Damit das zählt, muss es eine Tonspur haben (sie ist leer), darf nicht stummgeschaltet sein und nicht als Schleife laufen.
+// Töne erlauben Browser erst nach einem Tippen. Dabei wird auch der Ton für den Timer freigeschaltet.
+let lock = null, clip = null;
+const wantAwake = () => !LOCAL && !document.hidden && !$('deck').hidden && !!state && state.awake !== false;
+if (!LOCAL && !navigator.wakeLock) fetch('/wach.mp4').then((r) => r.blob()).then((b) => {
+  const v = el('video', { src: URL.createObjectURL(b), playsInline: true, disablePictureInPicture: true, disableRemotePlayback: true, tabIndex: -1 });
+  v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+  v.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none';
+  v.ontimeupdate = () => { if (v.currentTime > 2.5) v.currentTime = 0; };
+  v.onended = () => { v.currentTime = 0; keepAwake(); };
+  document.body.append(v); clip = v; keepAwake();
+}).catch(() => {});
+async function keepAwake() {
+  const on = wantAwake();
+  if (navigator.wakeLock) {
+    if (!on) { if (lock) { lock.release().catch(() => {}); lock = null; } return; }
+    if (lock && !lock.released || lock === 0) return;
+    lock = 0;
+    try { lock = await navigator.wakeLock.request('screen'); } catch { lock = null; }
+    return;
+  }
+  if (!clip) return;
+  if (!on) { if (!clip.paused) clip.pause(); return; }
+  if (clip.paused) clip.play().catch(() => {}); // vor dem ersten Tippen lehnt der Browser ab
+}
+function touched() {
+  keepAwake();
+  if (BARE) return;
+  try {
+    if (!sound) { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; sound = new (window.AudioContext || window.webkitAudioContext)(); } // ambient: Musik auf dem Handy spielt weiter
+    if (sound.state !== 'running') sound.resume();
+  } catch {}
+}
+for (const e of ['touchend', 'click']) addEventListener(e, touched, { capture: true, passive: true });
+document.addEventListener('visibilitychange', keepAwake);
+
 function start() { $('pair').hidden = true; $('deck').hidden = false; tick(); follow(); }
 // Hält eine Anfrage offen, die der PC beantwortet, sobald Mikro, Sound oder Stream umschalten.
 let following = false;

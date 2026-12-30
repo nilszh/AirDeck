@@ -34,8 +34,8 @@ static class Config
     static readonly object gate = new object();
     static D data;
     static readonly string[] Folders = { "desktop", "docs", "downloads", "pictures", "videos" };
-    static readonly string[] Cmds = { "lock", "mic", "prev", "play", "next", "volup", "voldown", "volmute", "lastgame", "closegame", "dcmic", "dcsound", "dcstream", "dcchannel", "dcserver", "dcleave", "audioout", "audioin" };
-    static readonly string[] Widgets = { "clock", "music", "perf", "volume", "battery", "gif" };
+    static readonly string[] Cmds = { "lock", "mic", "prev", "play", "next", "volup", "voldown", "volmute", "lastgame", "closegame", "dcmic", "dcsound", "dcstream", "dcchannel", "dcserver", "dcleave", "audioout", "audioin", "shutdown", "restart", "hibernate", "screenshot", "obsrec", "obsstream" };
+    static readonly string[] Widgets = { "clock", "music", "perf", "volume", "battery", "timer", "stopwatch", "gif" };
 
     public static string Json(object o) { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(o); }
     public static D Parse(string s) { try { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(s) as D; } catch { return null; } }
@@ -373,6 +373,21 @@ static class Config
         return r;
     }
 
+    // Alle Tasten auf den Decks, die eine Szene oder Quelle in OBS schalten, siehe Obs.State
+    public static HashSet<string> ObsKeys()
+    {
+        var r = new HashSet<string>();
+        lock (gate) foreach (D l in J.A(data, "layouts")) foreach (D it in J.A(l, "items"))
+        {
+            var a = J.O(it, "action");
+            if (J.S(a, "type") == "cmd" && Obs.IsKey(J.S(a, "id"))) r.Add(J.S(a, "id"));
+        }
+        return r;
+    }
+
+    // Trifft das auf den Befehl einer Taste oder einen Schritt ihres Ablaufs zu?
+    public static bool Any(D a, Predicate<string> f) { return J.S(a, "type") == "cmd" && f(J.S(a, "id")) || Array.Exists(J.A(a, "steps"), delegate(object s) { return Any(s as D, f); }); }
+
     public static int Rev() { lock (gate) return J.I(data, "rev"); }
 
     static string Cut(string s, int n) { s = (s ?? "").Trim(); return s.Length > n ? s.Substring(0, n) : s; }
@@ -394,7 +409,7 @@ static class Config
         else if (t == "game") ok = Library.Games.Exists(delegate(Game g) { return g.Id == id; }) || had.Contains(Key(a));
         else if (t == "folder") ok = Array.IndexOf(Folders, id) >= 0;
         else if (t == "cmd") ok = Array.IndexOf(Cmds, id) >= 0 || System.Text.RegularExpressions.Regex.IsMatch(id, @"\Adcroom:[0-9]{1,22}\z") // fester Sprachkanal
-            || Sound.IsSwitch(id); // festes Audiogerät
+            || Sound.IsSwitch(id) || Obs.IsKey(id); // festes Audiogerät, Szene oder Quelle in OBS
         else if (t == "url")
         {
             Uri u;
@@ -533,6 +548,69 @@ static class Config
 
     static readonly string[] Sizes = { "3x2", "4x2", "4x3", "5x3", "6x3", "6x4", "8x4" };
 
+    // Prüft ein Layout, das von einem Gerät oder aus einer Sicherung kommt. ids sammelt, welche Kennungen es schon gibt.
+    static D CleanLayout(D l, HashSet<string> had, HashSet<string> ids)
+    {
+        string id = Cut(J.S(l, "id"), 40), name = Cut(J.S(l, "name"), 14);
+        if (id == "" || name == "" || id == "auto" || !ids.Add(id)) throw new Bad(Lang.T("Jedes Layout braucht einen Namen."));
+        // Raster im Querformat, im Hochformat gedreht.
+        int cols = J.I(l, "cols"), rows = J.I(l, "rows");
+        if (Array.IndexOf(Sizes, cols + "x" + rows) < 0) { cols = 4; rows = 3; }
+        var used = new HashSet<int>();
+        var wideUsed = new HashSet<int>();
+        var items = new List<object>();
+        foreach (var io in J.A(l, "items"))
+        {
+            var it = io as D;
+            int slot = J.I(it, "slot");
+            string span = J.S(it, "span");
+            bool widget = J.S(it, "kind") == "widget";
+            bool gif = widget && J.S(it, "widget") == "gif", bat = widget && J.S(it, "widget") == "battery";
+            span = Span(span, widget, gif, bat);
+            if (!Take(used, slot, span, rows, cols)) throw new Bad(Lang.T("Zwei Tasten liegen auf demselben Platz."));
+            D c;
+            // Tasten, die ein größeres Element verdeckt
+            var under = new List<object>();
+            foreach (var u in J.A(it, "under")) if (under.Count < 4) under.Add(u == null ? null : CleanKey((D)u, had));
+            if (widget)
+            {
+                if (Array.IndexOf(Widgets, J.S(it, "widget")) < 0) throw new Bad(Lang.T("Unbekanntes Widget."));
+                c = J.New("id", Guid.NewGuid().ToString("N"), "kind", "widget", "widget", J.S(it, "widget"), "under", under.ToArray());
+                if (gif)
+                {
+                    c["media"] = Gifs.Has(J.S(it, "media")) ? J.S(it, "media") : "";
+                    c["show"] = J.S(it, "show") == "all" ? "all" : "fill";
+                    Crop(c, it);
+                    Fx(c, it);
+                }
+                else OwnBack(c, it);
+                if (J.S(it, "widget") == "clock" && J.S(it, "secs") == "True") c["secs"] = true;
+                if (J.S(it, "widget") == "timer" || J.S(it, "widget") == "stopwatch") c["tid"] = Lasting(it, ids);
+                if (J.S(it, "widget") == "timer") c["dur"] = J.I(it, "dur") == 0 ? 300 : Math.Max(10, Math.Min(86340, J.I(it, "dur"))); // Sekunden
+                if (J.S(it, "widget") == "volume") Vol(c, it);
+                if (J.S(it, "widget") == "battery") Bats(c, it);
+            }
+            else { c = CleanKey(it, had); if (span != "1") c["under"] = under.ToArray(); }
+            c["slot"] = slot; c["span"] = span;
+            if (it.ContainsKey("wide")) // eigener Platz im Querformat
+            {
+                int w = J.I(it, "wide");
+                string ws = Span(J.S(it, "wspan"), widget, gif, bat);
+                if (!Take(wideUsed, w, ws, cols, rows)) throw new Bad(Lang.T("Zwei Tasten liegen im Querformat auf demselben Platz."));
+                c["wide"] = w; c["wspan"] = ws;
+            }
+            items.Add(c);
+        }
+        return J.New("id", id, "name", name, "cols", cols, "rows", rows, "items", items.ToArray(), "look", Look(J.O(l, "look")));
+    }
+
+    // Timer und Stoppuhren behalten ihre Kennung beim Speichern, damit sie am Handy weiterlaufen.
+    static string Lasting(D it, HashSet<string> ids)
+    {
+        string t = J.S(it, "tid");
+        return System.Text.RegularExpressions.Regex.IsMatch(t, @"\A[0-9a-f]{32}\z") && ids.Add("t:" + t) ? t : NewId();
+    }
+
     public static void SaveLayouts(D body)
     {
         lock (gate)
@@ -549,55 +627,8 @@ static class Config
             foreach (var lo in J.A(body, "layouts"))
             {
                 var l = lo as D;
-                string id = Cut(J.S(l, "id"), 40), name = Cut(J.S(l, "name"), 14);
-                if (id == "" || name == "" || id == "auto" || !ids.Add(id)) throw new Bad(Lang.T("Jedes Layout braucht einen Namen."));
-                // Raster im Querformat, im Hochformat gedreht.
-                int cols = J.I(l, "cols"), rows = J.I(l, "rows");
-                if (Array.IndexOf(Sizes, cols + "x" + rows) < 0) { cols = 4; rows = 3; }
-                var used = new HashSet<int>();
-                var wideUsed = new HashSet<int>();
-                var items = new List<object>();
-                foreach (var io in J.A(l, "items"))
-                {
-                    var it = io as D;
-                    int slot = J.I(it, "slot");
-                    string span = J.S(it, "span");
-                    bool widget = J.S(it, "kind") == "widget";
-                    bool gif = widget && J.S(it, "widget") == "gif", bat = widget && J.S(it, "widget") == "battery";
-                    span = Span(span, widget, gif, bat);
-                    if (!Take(used, slot, span, rows, cols)) throw new Bad(Lang.T("Zwei Tasten liegen auf demselben Platz."));
-                    D c;
-                    // Tasten, die ein größeres Element verdeckt
-                    var under = new List<object>();
-                    foreach (var u in J.A(it, "under")) if (under.Count < 4) under.Add(u == null ? null : CleanKey((D)u, had));
-                    if (widget)
-                    {
-                        if (Array.IndexOf(Widgets, J.S(it, "widget")) < 0) throw new Bad(Lang.T("Unbekanntes Widget."));
-                        c = J.New("id", Guid.NewGuid().ToString("N"), "kind", "widget", "widget", J.S(it, "widget"), "under", under.ToArray());
-                        if (gif)
-                        {
-                            c["media"] = Gifs.Has(J.S(it, "media")) ? J.S(it, "media") : "";
-                            c["show"] = J.S(it, "show") == "all" ? "all" : "fill";
-                            Crop(c, it);
-                            Fx(c, it);
-                        }
-                        else OwnBack(c, it);
-                        if (J.S(it, "widget") == "clock" && J.S(it, "secs") == "True") c["secs"] = true;
-                        if (J.S(it, "widget") == "volume") Vol(c, it);
-                        if (J.S(it, "widget") == "battery") Bats(c, it);
-                    }
-                    else { c = CleanKey(it, had); if (span != "1") c["under"] = under.ToArray(); }
-                    c["slot"] = slot; c["span"] = span;
-                    if (it.ContainsKey("wide")) // eigener Platz im Querformat
-                    {
-                        int w = J.I(it, "wide");
-                        string ws = Span(J.S(it, "wspan"), widget, gif, bat);
-                        if (!Take(wideUsed, w, ws, cols, rows)) throw new Bad(Lang.T("Zwei Tasten liegen im Querformat auf demselben Platz."));
-                        c["wide"] = w; c["wspan"] = ws;
-                    }
-                    items.Add(c);
-                }
-                var done = J.New("id", id, "name", name, "cols", cols, "rows", rows, "items", items.ToArray(), "look", Look(J.O(l, "look")));
+                var done = CleanLayout(l, had, ids);
+                string id = J.S(done, "id"), name = J.S(done, "name");
                 // Profile verwaltet nur der PC selbst. Ein kopiertes Layout ("from") nimmt seine Profile mit.
                 D old = null;
                 bool copy = false;
@@ -660,6 +691,13 @@ static class Config
     {
         get { lock (gate) return J.S(data, "edit") != "False"; }
         set { lock (gate) { data["edit"] = value; Save(); } }
+    }
+
+    // Soll das Display an den Geräten anbleiben, solange das Deck offen ist?
+    public static bool Awake
+    {
+        get { lock (gate) return J.S(data, "awake") != "False"; }
+        set { lock (gate) { data["awake"] = value; Save(); } }
     }
 
     // Layout-Leiste auf dem Deck. Ohne sie wechselt man nur durch Wischen.
@@ -731,7 +769,7 @@ static class Config
                 dev.Add(J.New("id", J.S(d, "id"), "name", J.S(d, "name"), "since", J.S(d, "since"), "layout", HasLayout(J.S(d, "layout")) ? J.S(d, "layout") : "",
                     "on", seen.TryGetValue(J.S(d, "id"), out t) && (DateTime.UtcNow - t).TotalSeconds < 8));
             }
-            return J.New("devices", dev, "auto", Auto, "bar", Bar, "edit", Edit, "rules", data["rules"], "fallback", data["fallback"], "extraGames", data["extraGames"]);
+            return J.New("devices", dev, "auto", Auto, "bar", Bar, "edit", Edit, "awake", Awake, "rules", data["rules"], "fallback", data["fallback"], "extraGames", data["extraGames"]);
         }
     }
 
@@ -758,6 +796,90 @@ static class Config
             data["customApps"] = l.ToArray();
             Save();
             LoadCustom();
+        }
+    }
+
+    // ---- Sicherung, siehe Backup ----
+    static readonly string[] Switches = { "auto", "bar", "edit", "awake" };
+
+    public static D Export()
+    {
+        lock (gate)
+        {
+            var r = J.New("airdeck", 1, "version", Paths.Version, "saved", DateTime.Now.ToString("dd-MM-yyyy HH:mm:ss"));
+            foreach (var k in new[] { "layouts", "rules", "fallback", "extraGames", "customApps", "pcName" }) if (data.ContainsKey(k)) r[k] = data[k];
+            foreach (var k in Switches) r[k] = J.S(data, k) != "False";
+            return Parse(Json(r)); // eigene Kopie, die sich nicht mehr ändert
+        }
+    }
+
+    // Prüft alles wie bei einer Änderung am Deck und übernimmt es erst, wenn alles stimmt. Gekoppelte Geräte bleiben.
+    public static void Import(D b)
+    {
+        lock (gate)
+        {
+            var had = new HashSet<string>(); var ids = new HashSet<string>(); var outL = new List<object>();
+            foreach (var lo in J.A(b, "layouts")) foreach (var p in new List<object>(J.A(lo as D, "profiles")) { lo }) foreach (var it in J.A(p as D, "items"))
+            {
+                Collect(J.O(it as D, "action"), had);
+                foreach (var u in J.A(it as D, "under")) Collect(J.O(u as D, "action"), had);
+            }
+            foreach (var lo in J.A(b, "layouts"))
+            {
+                var l = lo as D;
+                var done = CleanLayout(l, had, ids);
+                if (Named(l)) done["named"] = true;
+                var profiles = new List<object>(); var seenP = new HashSet<string>();
+                foreach (var po in J.A(l, "profiles"))
+                {
+                    var p = po as D;
+                    string id = J.S(p, "id"), name = Cut(J.S(p, "name"), 20);
+                    if (id == "" || id.Length > 40 || name == "" || !seenP.Add(id) || profiles.Count >= MostProfiles) continue;
+                    var c = J.New("id", id, "name", name, "icon", Pictures.Has(J.S(p, "icon")) ? J.S(p, "icon") : "");
+                    if (Named(p)) c["named"] = true;
+                    if (id == J.S(l, "profile")) done["profile"] = id;
+                    else
+                    {
+                        var q = new D(p); q["id"] = "p" + ids.Count; q["name"] = "p";
+                        var clean = CleanLayout(q, had, ids);
+                        foreach (var k in Parts) c[k] = clean[k];
+                    }
+                    profiles.Add(c);
+                }
+                // Fehlt das aktive Profil in der Liste, bekommt der Inhalt des Layouts ein eigenes
+                if (!done.ContainsKey("profile")) { string id = NewId(); profiles.Insert(0, J.New("id", id, "name", Lang.T("Standard"))); done["profile"] = id; }
+                done["profiles"] = profiles.ToArray();
+                outL.Add(done);
+            }
+            if (outL.Count == 0 || outL.Count > 8) throw new Bad(Lang.T("Es sind 1 bis 8 Layouts möglich."));
+            var has = new HashSet<string>(outL.ConvertAll<string>(delegate(object o) { return J.S(o as D, "id"); }));
+
+            var rules = new List<object>();
+            foreach (var o in J.A(b, "rules"))
+            {
+                var r = o as D; string c = J.S(r, "cond");
+                if ((c == "game" || c == "running" || c == "front") && has.Contains(J.S(r, "layout"))) rules.Add(J.New("cond", c, "value", Proc(J.S(r, "value")), "layout", J.S(r, "layout")));
+            }
+            var extra = new List<object>();
+            foreach (var o in J.A(b, "extraGames")) { string p = Proc("" + o); if (p != "") extra.Add(p); }
+            var apps = new List<object>(J.A(data, "customApps"));
+            foreach (var o in J.A(b, "customApps"))
+            {
+                var a = o as D; string id = J.S(a, "id"), path = J.S(a, "path");
+                if (!System.Text.RegularExpressions.Regex.IsMatch(id, @"\Aown:[0-9a-f]{32}\z") || path.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !Path.IsPathRooted(path)) continue;
+                if (!apps.Exists(delegate(object x) { return J.S(x as D, "id") == id; })) apps.Add(J.New("id", id, "name", Cut(J.S(a, "name"), 40), "path", path));
+            }
+
+            if (File.Exists(file)) File.Copy(file, Path.Combine(Dir, "config.vorher.json"), true); // falls es die falsche Sicherung war
+            data["layouts"] = outL.ToArray(); data["rules"] = rules.ToArray(); data["extraGames"] = extra.ToArray(); data["customApps"] = apps.ToArray();
+            data["fallback"] = has.Contains(J.S(b, "fallback")) ? J.S(b, "fallback") : J.S((D)outL[0], "id");
+            foreach (var k in Switches) data[k] = J.S(b, k) != "False";
+            data["pcName"] = Cut(J.S(b, "pcName"), 24);
+            data["rev"] = J.I(data, "rev") + 1;
+            StockNames();
+            LoadCustom();
+            Save();
+            CleanIcons();
         }
     }
 
