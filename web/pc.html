@@ -739,11 +739,17 @@ function ground(key, title, b, modes, on, item, more) { // more: weiterer Regler
   }, title),
   mode === 'solid' && color('a', T('Farbe')),
   mode === 'grad' && [h('div', { c: 'row' }, color('a', T('Von')), ico('swap', T('Farben tauschen'), () => { [b.a, b.b] = [b.b, b.a]; on(true); }), color('b', T('Nach'))), seg([['br', '↘'], ['r', '→'], ['b', '↓'], ['bl', '↙']], b.dir, (v) => set('dir', v), T('Richtung'))],
+  (mode === 'solid' || mode === 'grad') && key !== 'keys' && dense(b.alpha, (v, save) => { b.alpha = v; on(save); }, title), // für alle Tasten zusammen gibt es „Tasten durchsichtig“
   pic && [chooser(draft[key] ? '' : b.media, (id) => { delete draft[key]; if (b.media !== id) { delete b.crop; delete b.fx; } b.media = id; set('mode', mode); }),
     !draft[key] && [seg([['cover', T('Füllen')], ['fill', T('Strecken')]], b.fit, (v) => set('fit', v), T('Darstellung')),
       cut = b.fit !== 'fill' && dk().kit.cropper(b, b.media, item, mode === 'wall', on),
       h('label', {}, h('span', { c: 'val dim small' }, T('Abdunkeln'), pct), h('input', { type: 'range', min: 0, max: 70, step: 5, value: b.dim, oninput: (e) => { b.dim = +e.target.value; pct.textContent = b.dim + ' %'; on(false); }, onchange: () => on(true) })), more, fxBox(b, b.media, on, cut)]],
   !(pic && !draft[key]) && more);
+}
+// Deckkraft einer Farbe. set(Wert, false) zeigt nur, set(Wert, true) speichert.
+function dense(value, set, title) {
+  const now = value === undefined ? 100 : value, pct = h('span', {}, now + ' %');
+  return h('label', {}, h('span', { c: 'val dim small' }, T('Deckkraft'), pct), h('input', { type: 'range', min: 0, max: 100, step: 5, value: now, 'aria-label': title + ', ' + T('Deckkraft'), oninput: (e) => { pct.textContent = e.target.value + ' %'; set(+e.target.value, false); }, onchange: (e) => set(+e.target.value, true) }));
 }
 // Nichts ausgewählt: Aussehen des ganzen Layouts
 // Passt nicht mehr alles aufs Deck, entscheidet der Nutzer, was damit passiert.
@@ -771,7 +777,7 @@ function lookForm(d, { layout: l }) {
     h('div', {}, h('h2', {}, T('Aussehen')), h('p', { c: 'dim small' }, T('Gilt für ') + l.name + (p ? ', ' + T('Profil ') + p.name : '') + T('. Für eine einzelne Taste klick sie im Deck an.'))),
     group(T('Anzahl der Tasten'), h('div', { c: 'grids' }, GRIDS.map(([a, b]) => h('button', { type: 'button', title: wide ? a + ' × ' + b : b + ' × ' + a, 'aria-label': a * b + T(' Tasten'), 'aria-pressed': String(a === (l.cols || 4) && b === (l.rows || 3)), onclick: () => pickGrid(id, a, b) }, h('span', { c: 'tiles', s: `grid-template-columns:repeat(${wide ? a : b},5px)` }, Array.from({ length: a * b }, () => h('i'))), a * b)))),
     group(T('Tasten'), seg([[false, T('Dunkel')], [true, T('Farbig')]], k.full, (v) => { k.full = v; on(true); }, T('Tasten'))),
-    group(T('Farbthema'), h('div', { c: 'themes' }, THEMES.map(([n, a, b]) => h('button', { type: 'button', title: n, 'aria-label': n, 'aria-pressed': String(is(a, b)), s: 'background:' + (a ? `linear-gradient(to bottom right,${a},${b})` : '#1D2024'), onclick: () => { Object.assign(k.back, a ? { mode: 'grad', a, b, dir: 'br' } : { mode: 'none' }); on(true); } })))),
+    group(T('Farbthema'), h('div', { c: 'themes' }, THEMES.map(([n, a, b]) => h('button', { type: 'button', title: n, 'aria-label': n, 'aria-pressed': String(is(a, b)), s: 'background:' + (a ? `linear-gradient(to bottom right,${a},${b})` : '#1D2024'), onclick: () => { Object.assign(k.back, a ? { mode: 'grad', a, b, dir: 'br', alpha: 100 } : { mode: 'none' }); on(true); } })))),
     h('details', { open: fine, ontoggle: (e) => { fine = e.target.open; } }, h('summary', {}, T('Feinheiten'), ic('down')), h('div', { c: 'form' },
       ground('back', T('Hintergrund'), k.back, PLAIN, on), ground('gap', T('Zwischen den Tasten'), k.gap, PLAIN, on),
       ground('keys', T('Hintergrund aller Tasten'), k.keys, [...PLAIN, ['wall', T('Ein Bild über alle Tasten')], ['media', T('Dasselbe Bild in jeder Taste')]], on, undefined,
@@ -839,7 +845,7 @@ function itemForm(d, { item: i, span, layout: l }) {
     i.widget === 'timer' && timerForm(i, set),
     i.widget === 'clock' && h('div', { c: 'row' }, h('span', { c: 'grow' }, T('Sekunden anzeigen')), sw(i.secs, (v) => set({ secs: v }), T('Sekunden anzeigen'))),
     group(T('Größe'), seg([['1', '1×1'], ['h', T('2 breit')], ['v', T('2 hoch')], ['q', '2×2']].filter(([x]) => key || i.widget === 'gif' || i.widget === 'battery' && x === '1' || x === 'h' || x === 'v'), span, (v) => act((x) => x.size(v)), T('Größe'))),
-    key && group(T('Farbe'), k.isSwitch(i.action) ? h('p', { c: 'note' }, T('Zeigt grün für an und rot für aus.')) : h('div', { c: 'sws' }, Object.entries(k.COLORS).map(([n, c]) => h('button', { type: 'button', title: T(n), 'aria-label': T(n), 'aria-pressed': String(c === i.color), s: 'background:' + c, onclick: () => set({ color: c }) })))),
+    key && group(T('Farbe'), k.isSwitch(i.action) ? h('p', { c: 'note' }, T('Zeigt grün für an und rot für aus.')) : h('div', { c: 'sws' }, Object.entries(k.COLORS).map(([n, c]) => h('button', { type: 'button', title: T(n), 'aria-label': T(n), 'aria-pressed': String(c === i.color), s: 'background:' + c, onclick: () => set({ color: c }) }))), !k.isSwitch(i.action) && dense(i.alpha, (v, save) => { if (save) set({ alpha: v }); else peek((y) => y.peek({ alpha: v })); }, T('Farbe'))),
     i.widget !== 'gif' && ground('item', T('Hintergrund'), b, [['none', T('Wie alle Tasten')], ['solid', T('Eine Farbe')], ['grad', T('Farbverlauf')], ['media', T('Bild oder GIF')]], (save) => { const x = { bg: b.mode === 'none' ? undefined : { ...b } }; if (save) set(x); else peek((y) => y.peek(x)); }, i),
     under.length > 0 && h('p', { c: 'note' }, T('Verdeckt: ') + under.map((x) => k.name(x)).join(', ') + T('. Kommt zurück, sobald du das hier verkleinerst oder vom Deck nimmst.')),
     h('div', { c: 'foot' }, key && btn(T('Testen'), 'start', () => d.test()), btn(T('Verschieben'), 'move', () => d.move()), ico('trash', T('Vom Deck nehmen'), () => act((x) => x.remove()))));
@@ -860,7 +866,7 @@ async function openPicker(old) {
   const same = (a, b) => a.type === b.type && a.id === b.id, step = (x) => ({ type: x.type, id: x.id, label: x.label });
   let done = false;
   const place = (x) => { done = true; $('dlg').close(); act((y) => y.place(x)); };
-  const key = (cat, x, name) => place({ kind: 'key', name: (name || x.short || x.label).slice(0, 24), color: oldKey ? oldKey.color : color[cat], icon: x.icon, action: x.action || step(x) });
+  const key = (cat, x, name) => place({ kind: 'key', name: (name || x.short || x.label).slice(0, 24), color: oldKey ? oldKey.color : color[cat], ...(oldKey && oldKey.alpha < 100 && { alpha: oldKey.alpha }), icon: x.icon, action: x.action || step(x) });
   const face = (cat, x) => h('span', { c: 'tile', s: 'background:' + color[cat] }, ic(x.icon));
   // Fester Sprachkanal: erst der Server, dann der Kanal. Danach steht das Ziel in der Taste.
   let round = 0;

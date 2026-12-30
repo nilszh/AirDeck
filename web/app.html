@@ -257,7 +257,7 @@ dialog::backdrop{background:#000A}
 #deck.nobar #msg.err{background:#FFD0D0;color:#5A1010}
 #deck.nobar #msg:is(.old,:empty){opacity:0}
 /* Farbige Knöpfe */
-.full .key{background:rgb(var(--c)/var(--key,1));align-items:flex-start;justify-content:space-between;text-align:left;padding:10px 12px;gap:2px}
+.full .key{background:rgb(var(--c)/calc(var(--key,1)*var(--a,1)));align-items:flex-start;justify-content:space-between;text-align:left;padding:10px 12px;gap:2px}
 .full .key:active{background:rgb(var(--c));filter:brightness(1.25)}
 .full .key:not(.bg) .tile{background:none!important}
 .full .tile{width:36px;height:36px;border-radius:9px;place-items:center start}
@@ -1071,7 +1071,7 @@ function paintSwitch(b, it, s) {
 }
 // Eigenes Symbol einer Taste: Name aus ICONS oder die Nummer eines Bildes. Fehlt das Bild, gilt das normale Symbol.
 function ownTile(it, t) {
-  t.style.background = it.color;
+  t.style.background = toneOf(it.color, it.alpha);
   if (ICONS[it.own]) { t.replaceChildren(icon(it.own)); return t; }
   const id = it.own, img = el('img', { alt: '', draggable: false });
   t.classList.add('own'); t.append(img);
@@ -1082,7 +1082,7 @@ function ownTile(it, t) {
 function tile(it) {
   const t = el("span", { className: "tile" });
   if (it.own) return ownTile(it, t);
-  const glyph = () => { t.style.background = it.color; t.replaceChildren(icon(it.icon)); };
+  const glyph = () => { t.style.background = toneOf(it.color, it.alpha); t.replaceChildren(icon(it.icon)); };
   // Eine neue Taste hat erst nach dem Speichern eine Nummer. Vorher gibt es kein Symbol abzuholen.
   const web = it.action.type === "url";
   if (!web && it.action.type !== "app" || !it.id) { glyph(); return t; }
@@ -1094,21 +1094,24 @@ function tile(it) {
 }
 
 const DIRS = { br: "to bottom right", r: "to right", b: "to bottom", bl: "to bottom left" };
-const paint = (p) => (!p || p.mode === "none" ? "" : p.mode === "solid" ? p.a : `linear-gradient(${DIRS[p.dir]}, ${p.a}, ${p.b})`);
+// Deckkraft einer Farbe in Prozent. mixOf rechnet sie auf dem dunklen Grund der Seite aus, dort liegt sonst nichts dahinter.
+const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const toneOf = (h, alpha = 100) => (alpha >= 100 ? h : `rgb(${rgbOf(h).join(' ')}/${alpha / 100})`);
+const mixOf = (h, alpha = 100) => (alpha >= 100 ? h : `rgb(${rgbOf(h).map((x, i) => Math.round(x * alpha / 100 + [15, 17, 19][i] * (1 - alpha / 100))).join(' ')})`);
+const paint = (p, tone) => (!p || p.mode === "none" ? "" : p.mode === "solid" ? tone(p.a, p.alpha) : `linear-gradient(${DIRS[p.dir]}, ${tone(p.a, p.alpha)}, ${tone(p.b, p.alpha)})`);
 function drawLook() {
-  const k = current().look || {}, d = $("deck"), back = paint(k.back), gap = paint(k.gap);
+  const k = current().look || {}, d = $("deck"), back = paint(k.back, mixOf), gap = paint(k.gap, toneOf);
   d.classList.toggle("look", !!(back || gap || k.clear));
   d.classList.toggle("clear", k.clear > 0);
   d.classList.toggle("full", !!k.full);
   d.style.setProperty("--key", 1 - (k.clear || 0) / 100);
   d.style.background = back;
   // Den Rand außerhalb der Seite füllt das iPhone nur einfarbig.
-  document.body.style.background = back ? (k.back.mode === "grad" ? k.back.b : k.back.a) : "";
+  document.body.style.background = back ? mixOf(k.back.mode === "grad" ? k.back.b : k.back.a, k.back.alpha) : "";
   $("grid").style.background = gap;
   $("grid").style.borderRadius = gap ? "20px" : "";
 }
 // ---- Hintergrund der Knöpfe ----
-const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const glass = (h) => `rgb(${rgbOf(h).join(' ')}/var(--key,1))`;
 const light = (h) => { const [r, g, b] = rgbOf(h); return (r * .299 + g * .587 + b * .114) / 255; };
 const shade = (p) => (p.dim ? `linear-gradient(rgb(0 0 0/${p.dim / 100}),rgb(0 0 0/${p.dim / 100})) border-box,` : '');
@@ -1218,7 +1221,7 @@ function cropper(p, media, it, wall, change) {
 }
 // Bei „wall“ zeigt jeder Knopf seinen Ausschnitt aus einem Bild, das so groß ist wie das ganze Raster.
 function setBack(e, p, box, own) {
-  const tint = own ? (h) => h : glass; // eine eigens gewählte Farbe bleibt kräftig, auch bei durchsichtigen Knöpfen
+  const tint = own ? (h) => toneOf(h, p.alpha) : glass; // eine eigens gewählte Farbe hat ihre eigene Deckkraft, auch bei durchsichtigen Knöpfen
   e.classList.remove('bg', 'pic', 'pale', 'spun'); e.style.background = '';
   e.backNow = p;
   const old = e.querySelector(':scope>.turned'), glassy = !own && $('deck').classList.contains('clear'), fx = p && (p.mode === 'media' || p.mode === 'wall') ? filterOf(p.fx) : '', spun = p && (p.mode === 'media' || p.mode === 'wall') && (fx || glassy || p.fit !== 'fill' && cropOf(p)[3]);
@@ -1227,11 +1230,11 @@ function setBack(e, p, box, own) {
   if (p.mode === 'solid' || p.mode === 'grad') {
     e.classList.add('bg');
     e.style.background = p.mode === 'solid' ? tint(p.a) : `linear-gradient(${DIRS[p.dir]},${tint(p.a)},${tint(p.b)}) border-box`;
-    e.classList.toggle('pale', (own || !$('deck').classList.contains('clear')) && (p.mode === 'solid' ? light(p.a) : (light(p.a) + light(p.b)) / 2) > .62);
+    e.classList.toggle('pale', (own || !$('deck').classList.contains('clear')) && (p.mode === 'solid' ? light(p.a) : (light(p.a) + light(p.b)) / 2) * (own ? (p.alpha === undefined ? 100 : p.alpha) / 100 : 1) > (own && p.alpha < 100 ? .5 : .62));
     return;
   }
   const done = (f) => (x) => { if (e.backNow !== p) return; e.classList.add('bg', 'pic'); e.style.background = shade(p) + f(x); };
-  const less = cropOf(p)[2] < 100 && p.fit !== 'fill' ? ' ' + tint('#1D2024') : ''; // neben einem verkleinerten Bild bleibt die Taste zu sehen
+  const less = cropOf(p)[2] < 100 && p.fit !== 'fill' ? ' ' + (own ? '#1D2024' : glass('#1D2024')) : ''; // neben einem verkleinerten Bild bleibt die Taste zu sehen
   // Einen gedrehten, nachträglich gefärbten oder durchsichtigen Hintergrund kennt CSS nicht. Dann liegt das Bild als eigene Ebene hinter dem Inhalt.
   if (spun) return dimsOf(p.media, p.fx).then(([u, w, h]) => {
     if (e.backNow !== p) return;
@@ -1320,6 +1323,7 @@ function draw() {
     const b = el('button', { className: 'cell key s' + (it[g.span] || '1'), onclick: () => (edit ? tap(it[g.pos]) : press(it)) }, tile(it), el('b', {}, stockName(it)));
     if (isStream(it)) holdable(b);
     b.style.setProperty('--c', [1, 3, 5].map((i) => parseInt(it.color.slice(i, i + 2), 16)).join(' '));
+    if (it.alpha < 100 && !isSwitch(it.action)) b.style.setProperty('--a', it.alpha / 100);
     live.push((s) => b.classList.toggle('run', isScene(it.action) ? !!s.sw && s.sw[it.action.id] === 1 : s.running.includes(it.id)));
     if (isSwitch(it.action)) { paintSwitch(b, it, state || {}); live.push((s) => paintSwitch(b, it, s)); }
     place(b, it);
@@ -1890,7 +1894,8 @@ function openBack(it) {
   const MODES = [['none', it ? T('Wie alle') : T('Standard')], ['solid', T('Farbe')], ['grad', T('Verlauf')], ...(it ? [] : [['wall', T('Über alle')]]), ['media', it ? T('Bild / GIF') : T('In jedem')]];
   let ids = null;
   const sample = it ? (it.kind === 'key' ? el('div', { className: 'cell key sample' }, tile(it), el('b', {}, stockName(it))) : el('div', { className: 'cell sample' }, el('b', {}, WIDGETS[it.widget]))) : null;
-  if (sample && it.kind === 'key') sample.style.setProperty('--c', rgbOf(it.color).join(' '));
+  if (sample && it.kind === 'key') { sample.style.setProperty('--c', rgbOf(it.color).join(' ')); if (it.alpha < 100) sample.style.setProperty('--a', it.alpha / 100); }
+  const dense = () => { const now = p.alpha === undefined ? 100 : p.alpha, pct = el('span', {}, now + ' %'); return el('label', {}, el('span', {}, T('Deckkraft') + ': ', pct), el('input', { type: 'range', min: 0, max: 100, step: 5, value: now, oninput: (e) => { p.alpha = +e.target.value; pct.textContent = p.alpha + ' %'; show(); } })); };
   const all = (l.look || {}).keys;
   const show = () => { if (sample) setBack(sample, p.mode === 'none' ? all : (p.mode === 'media' && !p.media) ? null : { ...p }, null, p.mode !== 'none'); };
   const color = (k, t) => el('label', {}, t, el('input', { type: 'color', value: p[k], oninput: (e) => { p[k] = e.target.value; show(); } }));
@@ -1908,8 +1913,8 @@ function openBack(it) {
     types.replaceChildren(...MODES.map(([k, t]) => el('button', { type: 'button', ariaPressed: String(p.mode === k), onclick: () => { p.mode = k; err.textContent = ''; paint(); } }, t)));
     up.hidden = !pic;
     if (p.mode === 'none') body.replaceChildren(el('p', {}, it ? T('Nimmt den Hintergrund, der für alle Knöpfe gilt.') : T('Die normalen dunklen Knöpfe.')));
-    else if (p.mode === 'solid') body.replaceChildren(color('a', T('Farbe')));
-    else if (p.mode === 'grad') body.replaceChildren(el('div', { className: 'pair2' }, color('a', T('Von')), color('b', T('Nach'))), seg('dir', [['br', '↘'], ['r', '→'], ['b', '↓'], ['bl', '↙']]));
+    else if (p.mode === 'solid') body.replaceChildren(color('a', T('Farbe')), ...(it ? [dense()] : []));
+    else if (p.mode === 'grad') body.replaceChildren(el('div', { className: 'pair2' }, color('a', T('Von')), color('b', T('Nach'))), seg('dir', [['br', '↘'], ['r', '→'], ['b', '↓'], ['bl', '↙']]), ...(it ? [dense()] : []));
     else {
       const pct = el('span', {}, p.dim + ' %');
       let cut = null;
@@ -2111,7 +2116,7 @@ async function openSheet(old) {
     if (f.type === 'url' && f.id && !/^https?:\/\//i.test(f.id)) f.id = 'https://' + f.id;
     const bad = !f.name.trim() ? T('Gib der Taste einen Namen.') : f.type === 'macro' ? (f.steps.length ? '' : T('Wähle mindestens einen Schritt.')) : f.id ? '' : f.type === 'url' ? T('Gib eine Adresse ein.') : T('Wähle etwas aus der Liste.');
     if (bad) { err.textContent = bad; return; }
-    const it = { span: "1", wspan: "1", ...(old && { slot: old.slot, wide: old.wide, span: old.span, wspan: old.wspan, under: old.under, ...(old.bg && { bg: old.bg }), ...(f.type === a.type && f.id === (a.id || '') && { ...(old.own && { own: old.own }), ...(old.vol && { vol: old.vol }) }) }), [geo().pos]: slot, kind: "key", name: f.name.trim(), ...(f.named && { named: true }), color: f.color, icon: f.icon || (f.type === 'cmd' ? cmdIcon(f) : TYPE_ICON[f.type]), action: f.type === 'macro' ? { type: 'macro', steps: f.steps } : { type: f.type, id: f.id, label: f.label || f.name } };
+    const it = { span: "1", wspan: "1", ...(old && { slot: old.slot, wide: old.wide, span: old.span, wspan: old.wspan, under: old.under, ...(old.bg && { bg: old.bg }), ...(old.alpha < 100 && { alpha: old.alpha }), ...(f.type === a.type && f.id === (a.id || '') && { ...(old.own && { own: old.own }), ...(old.vol && { vol: old.vol }) }) }), [geo().pos]: slot, kind: "key", name: f.name.trim(), ...(f.named && { named: true }), color: f.color, icon: f.icon || (f.type === 'cmd' ? cmdIcon(f) : TYPE_ICON[f.type]), action: f.type === 'macro' ? { type: 'macro', steps: f.steps } : { type: f.type, id: f.id, label: f.label || f.name } };
     const l = layouts.find((x) => x.id === home); // Auto kann inzwischen umgeschaltet haben
     const undo = l.items, was = mode;
     l.items = undo.filter((x) => x !== old); l.items.push(it);

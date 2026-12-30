@@ -6,7 +6,14 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 
 ## Offen
 
-Zurzeit nichts.
+### 1.28.0: Deckkraft von Farben
+
+- **Art:** neu
+- **Was ist anders:** Farben haben einen Regler „Deckkraft“ von 0 bis 100 %: die Farbe und der Hintergrund einer einzelnen Taste, der Hintergrund des Decks und die Farbe zwischen den Tasten.
+- **Stelle auf der Webseite:** Funktionen, beim Aussehen
+- **Text Deutsch:** Lass Farben durchscheinen: Die Deckkraft stellst du für jede Taste einzeln ein.
+- **Text Englisch:** Let colors shine through: set the opacity for each button.
+- **Bild:** keins
 
 ## So kommt ein Eintrag dazu
 

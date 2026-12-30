@@ -434,6 +434,7 @@ static class Config
         if (!System.Text.RegularExpressions.Regex.IsMatch(color, "^#[0-9A-Fa-f]{6}$")) color = "#434A54";
         var c = J.New("id", Guid.NewGuid().ToString("N"), "kind", "key", "name", name, "color", color, "icon", Cut(J.S(k, "icon"), 12), "action", CleanAction(J.O(k, "action"), had, false));
         if (Named(k)) c["named"] = true;
+        Alpha(c, k);
         OwnBack(c, k);
         // Welche Geräte eine Taste stummschaltet. Ohne Angabe das Standardgerät.
         int flow = MuteFlow(c); var vol = new List<object>();
@@ -541,7 +542,16 @@ static class Config
         string mode = J.S(p, "mode"), dir = J.S(p, "dir");
         if (mode != "solid" && mode != "grad") mode = "none";
         if (Array.IndexOf(new[] { "br", "r", "b", "bl" }, dir) < 0) dir = "br";
-        return J.New("mode", mode, "a", Color(J.S(p, "a"), "#d11a2a"), "b", Color(J.S(p, "b"), "#000000"), "dir", dir);
+        var c = J.New("mode", mode, "a", Color(J.S(p, "a"), "#d11a2a"), "b", Color(J.S(p, "b"), "#000000"), "dir", dir);
+        Alpha(c, p);
+        return c;
+    }
+
+    // Deckkraft einer Farbe in Prozent. Ohne Angabe ist sie ganz deckend.
+    static void Alpha(D to, D from)
+    {
+        int n;
+        if (int.TryParse(J.S(from, "alpha"), out n) && n < 100) to["alpha"] = Math.Max(0, n);
     }
 
     static string Color(string s, string other) { return System.Text.RegularExpressions.Regex.IsMatch(s, @"\A#[0-9a-fA-F]{6}\z") ? s.ToLowerInvariant() : other; }
