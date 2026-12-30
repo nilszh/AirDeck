@@ -6,6 +6,15 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 
 ## Offen
 
+### Nächste Version: bestimmte Geräte stummschalten
+
+- **Art:** neu
+- **Was ist anders:** Die Tasten „Sound an / aus“ und „Mikro an / aus“ schalten auf Wunsch nicht nur das Standardgerät, sondern bestimmte Lautsprecher oder Mikrofone oder alle.
+- **Stelle auf der Webseite:** Funktionen, bei den Audiogeräten
+- **Text Deutsch:** Schalte einzelne Lautsprecher und Mikrofone stumm oder alle auf einmal.
+- **Text Englisch:** Mute individual speakers and microphones, or all of them at once.
+- **Bild:** keins
+
 ### 1.25.0: Bilder und GIFs anpassen
 
 - **Art:** neu

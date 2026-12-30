@@ -413,16 +413,17 @@ static class Program
     // Windows wird höchstens alle 100 ms gefragt, egal wie viele Geräte gerade zuschauen.
     static readonly object swGate = new object();
     static int swMic = -1, swSound = -1, swVolume = -1, swTime, volTime;
-    static Dictionary<string, int> swVols = new Dictionary<string, int>();
+    static Dictionary<string, int> swVols = new Dictionary<string, int>(), swMutes = new Dictionary<string, int>();
     static D Switches()
     {
         lock (swGate)
         {
             if (swTime == 0 || Environment.TickCount - swTime >= 100) { swMic = OnOff(1); swSound = OnOff(0); try { swVolume = Audio.Volume(); } catch { swVolume = -1; } swTime = Environment.TickCount; }
             // Einzelne Geräte und Programme zu fragen dauert länger, deshalb seltener.
-            if (volTime == 0 || Environment.TickCount - volTime >= 400) { try { swVols = Sound.Levels(Config.Volumes()); } catch (Exception e) { swVols = new Dictionary<string, int>(); Log.Write("Lautstärke: " + e.Message); } volTime = Environment.TickCount; }
+            if (volTime == 0 || Environment.TickCount - volTime >= 400) { try { swVols = Sound.Levels(Config.Volumes()); } catch (Exception e) { swVols = new Dictionary<string, int>(); Log.Write("Lautstärke: " + e.Message); } try { swMutes = Sound.On(Config.Mutes()); } catch (Exception e) { swMutes = new Dictionary<string, int>(); Log.Write("Stummschalten: " + e.Message); } volTime = Environment.TickCount; }
             var r = J.New("mic", swMic, "volmute", swSound, "dcmic", Discord.Mic, "dcsound", Discord.Sound, "dcstream", Discord.Stream, "volume", swVolume);
             foreach (var v in swVols) r["vol:" + v.Key] = v.Value;
+            foreach (var v in swMutes) r["mute:" + v.Key] = v.Value;
             return r;
         }
     }
@@ -504,6 +505,14 @@ static class Program
             string name;
             var a = Config.FindAction(J.S(b, "id"), out name);
             if (a == null) throw new Bad(Lang.T("Diese Taste gibt es nicht mehr."));
+            string[] mute; // bestimmte Lautsprecher oder Mikrofone, die Auswahl steht am PC
+            if (Config.Mutes().TryGetValue(J.S(b, "id"), out mute))
+            {
+                int on = Sound.Toggle(mute);
+                lock (swGate) volTime = 0;
+                if (on < 0) throw new Bad(Lang.T("Dieses Gerät ist gerade nicht angeschlossen."));
+                return J.New("msg", mute[0] == "1" ? on == 1 ? Lang.T("Mikrofon ist an") : Lang.T("Mikrofon ist aus") : on == 1 ? Lang.T("Sound ist an") : Lang.T("Sound ist aus"));
+            }
             return J.New("msg", Actions.Run(a, name));
         }
         if (path == "/api/cmd")

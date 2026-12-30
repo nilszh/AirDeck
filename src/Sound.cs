@@ -207,6 +207,50 @@ static class Sound
         return J.New("devices", devs, "apps", l);
     }
 
+    // ---- Ton oder Mikrofone einzelner Geräte aus- und einschalten ----
+    // Eine Taste ist hier ihre Richtung ("0" = Ausgabe, "1" = Mikrofone), danach ihre Ziele: "all" oder "dev:" und die Geräte-ID.
+    // Windows kennzeichnet die Richtung auch in der ID, so passt kein Mikrofon zu einer Sound-Taste.
+    public static bool CanMute(string id, int flow) { return id == "all" || Valid(id) && id.StartsWith("dev:{0.0." + flow + "."); }
+
+    static List<IAudioEndpointVolume> Targets(string[] key, List<IMMDevice> devices)
+    {
+        var l = new List<IAudioEndpointVolume>();
+        foreach (var d in devices)
+        {
+            if (Array.IndexOf(key, "all", 1) < 0 && Array.IndexOf(key, IdOf(d), 1) < 0) continue;
+            var v = Get<IAudioEndpointVolume>(d);
+            if (v != null) l.Add(v);
+        }
+        return l;
+    }
+
+    // 1 = mindestens eins ist an, 0 = alle stumm, -1 = keins davon ist da
+    static int IsOn(List<IAudioEndpointVolume> l)
+    {
+        int r = -1; bool m;
+        foreach (var v in l) if (v.GetMute(out m) == 0) r = Math.Max(r, m ? 0 : 1);
+        return r;
+    }
+
+    public static Dictionary<string, int> On(Dictionary<string, string[]> keys)
+    {
+        var r = new Dictionary<string, int>(); var all = new List<IMMDevice>[2];
+        foreach (var k in keys) { int f = k.Value[0] == "1" ? 1 : 0; r[k.Key] = IsOn(Targets(k.Value, all[f] ?? (all[f] = Devices(f)))); }
+        return r;
+    }
+
+    // Ist noch eins an, werden alle stumm. Sonst gehen alle wieder an.
+    public static int Toggle(string[] key)
+    {
+        lock (gate)
+        {
+            var l = Targets(key, Devices(key[0] == "1" ? 1 : 0)); int on = IsOn(l); Guid g = Guid.Empty;
+            if (on < 0) return -1;
+            foreach (var v in l) v.SetMute(on == 1, ref g);
+            return IsOn(l);
+        }
+    }
+
     // Lautstärke je Widget in Prozent, bei mehreren Zielen die lauteste. -1, wenn gerade keins davon da ist.
     public static Dictionary<string, int> Levels(Dictionary<string, string[]> wanted) { return Walk(wanted, 0); }
 

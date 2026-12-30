@@ -792,6 +792,16 @@ function volForm(k, i, set) {
   api('audio').then((c) => { if (JSON.stringify(c) !== JSON.stringify(sound)) { sound = c; fill(); } }, () => {});
   return [group(T('Was regeln?'), box, h('p', { c: 'dim small' }, T('Du kannst mehrere wählen. Programme stehen hier, sobald sie Ton haben.'))), group(T('Beschriftung'), label)];
 }
+// Welche Lautsprecher oder Mikrofone eine Taste stummschaltet
+const muted = {};
+function muteForm(k, i, set) {
+  const box = h('div', { c: 'vols' }), id = i.action.id;
+  const fill = () => box.replaceChildren(...k.muteRows(i, muted[id] || []).flatMap(([t, rows]) => [...(t && rows.length ? [h('p', { c: 'dim small' }, t)] : []),
+    ...rows.map(([x, n, on, gone]) => h('button', { type: 'button', title: n, 'aria-pressed': String(on), onclick: () => set({ vol: k.volPick(i.vol, x) }) }, ic(id === 'mic' ? 'mic' : 'vol'), h('span', { c: 'grow cut' }, n), gone && muted[id] && h('span', { c: 'dim small' }, T('Gerade nicht da'))))]));
+  fill();
+  k.muteDevices(i, api).then((l) => { if (JSON.stringify(l) !== JSON.stringify(muted[id])) { muted[id] = l; fill(); } }, () => {});
+  return group(T('Welches Gerät?'), box, h('p', { c: 'dim small' }, T('Du kannst mehrere wählen. Ist eins davon an, schaltet die Taste alle stumm.')));
+}
 // Welche Akkus ein Widget zeigt. Die Stände liest BatteryHub, ein eigenes Programm.
 let akku = { state: 'wait', devices: [] };
 function batForm(k, i, set) {
@@ -814,6 +824,7 @@ function itemForm(d, { item: i, span, layout: l }) {
     group(key ? T('Das passiert beim Tippen') : T('Inhalt'), h('div', { c: 'act' }, h('span', { c: 'grow cut', title: key ? what(i.action) : '' }, key ? what(i.action) : title), btn(T('Ändern'), '', () => openPicker(i)))),
     key && group(T('Symbol'), h('div', { c: 'act' }, h('span', { c: 'grow cut' }, !i.own ? T('Normal') : k.ICONS[i.own] ? T('Eingebautes Symbol') : T('Eigenes Bild')), btn(T('Ändern'), '', () => openSign(i)))),
     i.widget === 'gif' && group(T('Bild'), chooser(i.media, (id) => set({ media: id, ...(id !== i.media && { crop: undefined, fx: undefined }) })), seg([['fill', T('Füllen')], ['all', T('Ganz zeigen')]], i.show === 'all' ? 'all' : 'fill', (v) => set({ show: v }), T('Darstellung')), i.media && i.show !== 'all' && (cut = k.cropper(pic, i.media, i, false, turn)), i.media && fxBox(pic, i.media, turn, cut)),
+    key && k.isMute(i.action) && muteForm(k, i, set),
     i.widget === 'volume' && volForm(k, i, set),
     i.widget === 'battery' && batForm(k, i, set),
     i.widget === 'clock' && h('div', { c: 'row' }, h('span', { c: 'grow' }, T('Sekunden anzeigen')), sw(i.secs, (v) => set({ secs: v }), T('Sekunden anzeigen'))),

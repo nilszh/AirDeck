@@ -471,6 +471,8 @@ const PICKS = ['dcchannel', 'dcserver', 'audioout', 'audioin']; // öffnen eine 
 // Diese Befehle zeigen ihren Stand: grün = an, rot und durchgestrichen = aus, grau = unbekannt.
 const SWITCH = { 1: ['#1E8A4C', T('an')], 0: ['#C9343A', T('aus')], [-1]: ['#59616B', T('nicht verbunden')] };
 const isSwitch = (a) => a.type === 'cmd' && ['mic', 'volmute', 'dcmic', 'dcsound', 'dcstream'].includes(a.id);
+// Sound und Mikro können statt des Standardgeräts auch bestimmte Geräte oder alle schalten: vol = [{ id, name }] wie beim Lautstärke-Widget.
+const isMute = (a) => a.type === 'cmd' && ['mic', 'volmute'].includes(a.id);
 const WIDGETS = { clock: T('Uhrzeit'), music: T('Musik'), perf: T("PC-Leistung"), volume: T("Lautstärke"), battery: T('Akkus'), gif: "GIF" };
 
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
@@ -959,10 +961,13 @@ function volRows(vol, c) {
   const has = (id) => vol.some((x) => x.id === id), of = (p, l) => [...l.map((x) => [x, x.name, has(x.id), false]), ...vol.filter((x) => x.id.startsWith(p) && !l.some((y) => y.id === x.id)).map((x) => [x, x.name, true, true])];
   return [['', [[null, T('Standardgerät von Windows'), !vol.length, false], [{ id: 'all', name: '' }, T('Alle Ausgabegeräte'), has('all'), false]]], [T('Ausgabegeräte'), of('dev:', c.devices)], [T('Programme'), of('app:', c.apps)]];
 }
+// Dasselbe für Tasten zum Stummschalten. l sind die Geräte aus muteDevices.
+const muteRows = (it, l) => { const mic = it.action.id === 'mic', [[, top], [, devs]] = volRows(it.vol, { devices: l, apps: [] }); return [['', top.map((r) => (mic && r[0] ? [r[0], T('Alle Mikrofone'), r[2], r[3]] : r))], [mic ? T('Mikrofone') : T('Ausgabegeräte'), devs]]; };
+const muteDevices = (it, get) => get(it.action.id === 'mic' ? 'audio/in' : 'audio/out').then((j) => j.devices.map((x) => ({ id: 'dev:' + x.id, name: x.name })));
 
 const pics = {};
 function paintSwitch(b, it, s) {
-  const on = s.sw && it.action.id in s.sw ? s.sw[it.action.id] : -1;
+  const id = isMute(it.action) && it.vol && it.vol.length ? 'mute:' + it.id : it.action.id, on = s.sw && id in s.sw ? s.sw[id] : -1;
   if (b.dataset.on === String(on)) return;
   b.dataset.on = on;
   const [color, word] = SWITCH[on], t = b.querySelector('.tile'), own = it.own && !ICONS[it.own], svg = icon(ICONS[it.own] ? it.own : CMDS[it.action.id][1]);
@@ -1661,7 +1666,7 @@ function act(f) {
 }
 const full = () => { say(T('Dafür ist nicht genug Platz. Entferne zuerst ein Widget.'), true); return null; };
 if (BARE) Object.assign(deck, {
-  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, isRoom, roomName, roomOf, SOUNDS, isSound, soundName, soundOf, WIDGETS, TYPE_ICON, tile, cropper, fxer, isSwitch, sizeOf, name: stockName, volName, volPick, volRows, batPick, batRows, BAT_ICON, BAT_STYLES },
+  kit: { ICONS, COLORS, SITES, FOLDERS, CMDS, PICKS, isRoom, roomName, roomOf, SOUNDS, isSound, soundName, soundOf, WIDGETS, TYPE_ICON, tile, cropper, fxer, isSwitch, sizeOf, name: stockName, volName, volPick, volRows, isMute, muteRows, muteDevices, batPick, batRows, BAT_ICON, BAT_STYLES },
   now() {
     const l = current(), it = l && sel.length ? at(sel[0]) : null;
     return l ? { layout: l, item: it || null, span: it ? it[geo().span] || '1' : '', moving: moving >= 0, state } : null;
@@ -1840,22 +1845,23 @@ function openCrop(it) {
     view, fxer(p, it.media, () => picOf(it.media, p.fx).then((u) => { const i = view.querySelector('img'); if (i.src !== u) i.src = u; }, () => {}), view), el('div', { className: 'bar' }, el('button', { type: 'button', className: 'btn pri', onclick: () => { it.crop = p.crop; it.fx = p.fx; d.close(); save(); } }, T('Speichern'))));
   openBox(d);
 }
-// Auswahl am Handy, was ein Lautstärke-Widget regelt
+// Auswahl am Handy, was ein Lautstärke-Widget regelt oder eine Taste stummschaltet
 async function openVol(it) {
+  const mute = it.kind === 'key';
   let c;
-  try { c = await api('audio'); } catch (e) { return fail(e); }
+  try { c = mute ? await muteDevices(it, api) : await api('audio'); } catch (e) { return fail(e); }
   const d = $('sheet'), list = el('div', { className: 'list' });
   let vol = it.vol || [];
   const name = el('input', { type: 'text', value: it.label || '', maxLength: 24 });
   const fill = () => {
     const top = list.scrollTop;
-    list.replaceChildren(...volRows(vol, c).flatMap(([t, rows]) => [...(t && rows.length ? [el('p', {}, t)] : []), ...rows.map(([x, n, on, gone]) => el('button', { type: 'button', ariaPressed: String(on), onclick: () => { vol = volPick(vol, x); fill(); } }, el('span', {}, n), on ? el('span', {}, gone ? T('Gerade nicht da') : T('Gewählt')) : null))]), el('p', {}, T('Programme stehen hier, sobald sie Ton haben.')));
+    list.replaceChildren(...(mute ? muteRows({ ...it, vol }, c) : volRows(vol, c)).flatMap(([t, rows]) => [...(t && rows.length ? [el('p', {}, t)] : []), ...rows.map(([x, n, on, gone]) => el('button', { type: 'button', ariaPressed: String(on), onclick: () => { vol = volPick(vol, x); fill(); } }, el('span', {}, n), on ? el('span', {}, gone ? T('Gerade nicht da') : T('Gewählt')) : null))]), mute ? '' : el('p', {}, T('Programme stehen hier, sobald sie Ton haben.')));
     list.scrollTop = top;
     name.placeholder = volName({ vol });
   };
   fill();
-  d.replaceChildren(el('header', {}, el('h1', { id: 'sheetTitle' }, T('Was regeln?')), el('button', { type: 'button', className: 'btn', style: 'flex:none', onclick: () => d.close() }, T('Abbrechen'))),
-    el('label', {}, T('Beschriftung'), name), list, el('div', { className: 'bar' }, el('button', { type: 'button', className: 'btn pri', onclick: () => { it.vol = vol; it.label = name.value.trim(); d.close(); save(); } }, T('Speichern'))));
+  d.replaceChildren(el('header', {}, el('h1', { id: 'sheetTitle' }, mute ? T('Welches Gerät?') : T('Was regeln?')), el('button', { type: 'button', className: 'btn', style: 'flex:none', onclick: () => d.close() }, T('Abbrechen'))),
+    mute ? '' : el('label', {}, T('Beschriftung'), name), list, el('div', { className: 'bar' }, el('button', { type: 'button', className: 'btn pri', onclick: () => { it.vol = vol; if (!mute) it.label = name.value.trim(); d.close(); save(); } }, T('Speichern'))));
   openBox(d);
 }
 // Auswahl am Handy, welche Akkus ein Widget zeigt
@@ -1935,7 +1941,7 @@ function drawFoot() {
   const third = (x) => { x.style.flexBasis = '30%'; return x; };
   if (sel.length === 2 || wid) return f.replaceChildren(...(wid && it.widget === 'volume' ? [third(b(T('Was regeln?'), () => openVol(it), true))] : []), ...(wid && it.widget === 'battery' ? [third(b(T('Anpassen'), () => openBats(it), true)), third(area(it) === 1 ? b(T("Größe ") + "1×2", () => resizeGif("h")) : b(T("Größe ") + "1×1", () => resizeGif("1")))] : []), ...(wid && it.widget === 'clock' ? [b(it.secs ? T('− Sekunden') : T('+ Sekunden'), () => { it.secs = !it.secs; save(); })] : []), ...Object.entries(WIDGETS).map(([k, n]) => { const x = b(n, () => setWidget(k), true); x.style.flexBasis = "30%"; return x; }), ...(wid ? [b(T("Hintergrund"), () => openBack(it)), b(T("Verschieben"), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(it.under && it.under.some(Boolean) ? T('Tasten zurückholen') : T('Entfernen'), removeSel)].map(third) : []));
   if (it) {
-    const n = [b(T('Ändern'), () => openSheet(it), true), b(T('Hintergrund'), () => openBack(it)), ...sizeBtns(), b(T('Verschieben'), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(T('GIF statt Taste'), () => addGif(sel[0])), b(T('Löschen'), removeSel)];
+    const n = [b(T('Ändern'), () => openSheet(it), true), ...(isMute(it.action) ? [b(T('Gerät'), () => openVol(it))] : []), b(T('Hintergrund'), () => openBack(it)), ...sizeBtns(), b(T('Verschieben'), () => { moving = it[geo().pos]; draw(); say(hint()); }), b(T('GIF statt Taste'), () => addGif(sel[0])), b(T('Löschen'), removeSel)];
     n.forEach((x) => { x.style.flexBasis = "30%"; });
     return f.replaceChildren(...n);
   }
@@ -2003,7 +2009,7 @@ async function openSheet(old) {
     if (f.type === 'url' && f.id && !/^https?:\/\//i.test(f.id)) f.id = 'https://' + f.id;
     const bad = !f.name.trim() ? T('Gib der Taste einen Namen.') : f.type === 'macro' ? (f.steps.length ? '' : T('Wähle mindestens einen Schritt.')) : f.id ? '' : f.type === 'url' ? T('Gib eine Adresse ein.') : T('Wähle etwas aus der Liste.');
     if (bad) { err.textContent = bad; return; }
-    const it = { span: "1", wspan: "1", ...(old && { slot: old.slot, wide: old.wide, span: old.span, wspan: old.wspan, under: old.under, ...(old.bg && { bg: old.bg }), ...(old.own && f.type === a.type && f.id === (a.id || '') && { own: old.own }) }), [geo().pos]: slot, kind: "key", name: f.name.trim(), ...(f.named && { named: true }), color: f.color, icon: f.icon || (f.type === 'cmd' ? (CMDS[f.id] || ['', isSound(f) ? (f.id[3] === 'o' ? 'speaker' : 'desk') : 'room'])[1] : TYPE_ICON[f.type]), action: f.type === 'macro' ? { type: 'macro', steps: f.steps } : { type: f.type, id: f.id, label: f.label || f.name } };
+    const it = { span: "1", wspan: "1", ...(old && { slot: old.slot, wide: old.wide, span: old.span, wspan: old.wspan, under: old.under, ...(old.bg && { bg: old.bg }), ...(f.type === a.type && f.id === (a.id || '') && { ...(old.own && { own: old.own }), ...(old.vol && { vol: old.vol }) }) }), [geo().pos]: slot, kind: "key", name: f.name.trim(), ...(f.named && { named: true }), color: f.color, icon: f.icon || (f.type === 'cmd' ? (CMDS[f.id] || ['', isSound(f) ? (f.id[3] === 'o' ? 'speaker' : 'desk') : 'room'])[1] : TYPE_ICON[f.type]), action: f.type === 'macro' ? { type: 'macro', steps: f.steps } : { type: f.type, id: f.id, label: f.label || f.name } };
     const l = layouts.find((x) => x.id === home); // Auto kann inzwischen umgeschaltet haben
     const undo = l.items, was = mode;
     l.items = undo.filter((x) => x !== old); l.items.push(it);

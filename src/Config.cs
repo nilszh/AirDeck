@@ -350,7 +350,25 @@ static class Config
         lock (gate) foreach (D l in J.A(data, "layouts")) foreach (D it in J.A(l, "items"))
         {
             var v = J.A(it, "vol");
-            if (v.Length > 0) r[J.S(it, "id")] = Array.ConvertAll<object, string>(v, delegate(object o) { return J.S(o as D, "id"); });
+            if (v.Length > 0 && J.S(it, "kind") == "widget") r[J.S(it, "id")] = Array.ConvertAll<object, string>(v, delegate(object o) { return J.S(o as D, "id"); });
+        }
+        return r;
+    }
+
+    // -1 = keine Taste zum Stummschalten, 0 = Sound, 1 = Mikro
+    static int MuteFlow(D key) { var a = J.O(key, "action"); string id = J.S(a, "type") == "cmd" ? J.S(a, "id") : ""; return id == "volmute" ? 0 : id == "mic" ? 1 : -1; }
+
+    // Alle Tasten, die bestimmte Lautsprecher oder Mikrofone stummschalten, siehe Sound.Toggle
+    public static Dictionary<string, string[]> Mutes()
+    {
+        var r = new Dictionary<string, string[]>();
+        lock (gate) foreach (D l in J.A(data, "layouts")) foreach (D it in J.A(l, "items"))
+        {
+            var v = J.A(it, "vol"); int flow = J.S(it, "kind") == "key" ? MuteFlow(it) : -1;
+            if (v.Length == 0 || flow < 0) continue;
+            var k = new List<string> { flow.ToString() };
+            foreach (var o in v) k.Add(J.S(o as D, "id"));
+            r[J.S(it, "id")] = k.ToArray();
         }
         return r;
     }
@@ -402,6 +420,10 @@ static class Config
         var c = J.New("id", Guid.NewGuid().ToString("N"), "kind", "key", "name", name, "color", color, "icon", Cut(J.S(k, "icon"), 12), "action", CleanAction(J.O(k, "action"), had, false));
         if (Named(k)) c["named"] = true;
         OwnBack(c, k);
+        // Welche Geräte eine Taste stummschaltet. Ohne Angabe das Standardgerät.
+        int flow = MuteFlow(c); var vol = new List<object>();
+        if (flow >= 0) foreach (var o in J.A(k, "vol")) { string id = J.S(o as D, "id"); if (vol.Count < 12 && Sound.CanMute(id, flow)) vol.Add(J.New("id", id, "name", Cut(J.S(o as D, "name"), 80))); }
+        if (vol.Count > 0) c["vol"] = vol.ToArray();
         // Eigenes Symbol: Name eines eingebauten oder die Nummer eines Bildes, das am PC hochgeladen wurde
         string own = J.S(k, "own");
         if (System.Text.RegularExpressions.Regex.IsMatch(own, @"\A[a-z]{1,12}\z") || Pictures.Has(own)) c["own"] = own;
