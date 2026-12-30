@@ -67,15 +67,6 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Text Englisch:** Switch your Discord voice channel or server with a tap, and see who's already there first. Or create a button that always takes you to your favorite channel.
 - **Bild:** keins
 
-### 1.21.0: neues Fenster am PC und neues Logo
-
-- **Art:** geändert
-- **Was ist anders:** Das PC-Fenster ist neu aufgeteilt: links die Bereiche Deck, Automatik, Geräte und Bilder (die Leiste lässt sich einklappen), in der Mitte die Vorschau, rechts die Einstellungen zu dem, was man anklickt. „Handy koppeln“ steht jetzt links statt oben rechts, die Sprache in den Einstellungen statt als „DE EN“ oben. Programm, Setup und das Symbol auf dem Handy zeigen das Logo von GitHub.
-- **Stelle auf der Webseite:** Startbereich (Bild, Logo), Funktionen, Einrichten („oben rechts“ und „DE EN“ ersetzen)
-- **Text Deutsch:** Klick am PC auf eine Taste und ändere sie direkt daneben: Name, Farbe, Größe und was sie macht.
-- **Text Englisch:** Click a button on the PC and change it right next to it: name, color, size, and what it does.
-- **Bild:** `bilder/pc.jpg` und `bilder/pc-en.jpg` (neu), im Querformat `bilder/pc-quer.jpg` und `bilder/pc-quer-en.jpg`. Logo: `bilder/logo.svg`
-
 ### 1.21.0: Tasten kopieren, einfügen und löschen
 
 - **Art:** neu
@@ -147,15 +138,6 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Stelle auf der Webseite:** Funktionen
 - **Text Deutsch:** Zu klein oder zu groß? Stell das PC-Fenster von 80 bis 200 % ein.
 - **Text Englisch:** Too small or too big? Set the PC window to anything from 80% to 200%.
-- **Bild:** keins
-
-### 1.21.0: Englisch als Standardsprache
-
-- **Art:** geändert
-- **Was ist anders:** Setup und Programm starten bei neuen Installationen immer auf Englisch, nicht mehr in der Sprache von Windows. Vorhandene Installationen behalten ihre Sprache. Umschalten geht im Setup, in den Einstellungen, am Handy und per Rechtsklick auf das Symbol neben der Uhr.
-- **Stelle auf der Webseite:** Einrichten
-- **Text Deutsch:** AirDeck startet auf Englisch. Auf Deutsch stellst du schon im Setup oder später in den Einstellungen um.
-- **Text Englisch:** AirDeck starts in English. You can switch to German in the setup or later in the settings.
 - **Bild:** keins
 
 ### 1.21.0: ältere Versionen laden
