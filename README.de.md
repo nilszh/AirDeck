@@ -59,7 +59,9 @@ Schließt du das Fenster, läuft AirDeck neben der Uhr weiter. Beenden kannst du
 
 ![AirDeck am PC: in der Mitte die Vorschau des Decks mit dem Rechtsklick-Menü einer Taste, rechts ihre Einstellungen](bilder/pc.jpg)
 
-![AirDeck am PC: das Deck im Querformat, rechts die Anzahl der Tasten und die Farben](bilder/pc-quer.jpg)
+![AirDeck am PC: das Deck im Querformat mit dem Akku eines Headsets, rechts die Anzahl der Tasten und die Farben](bilder/pc-quer.jpg)
+
+![AirDeck am PC: ein Bild über alle Tasten, rechts Ausschnitt, Abdunkeln und Durchsichtigkeit](bilder/pc-bild.jpg)
 
 ![AirDeck am PC: das Symbol einer Taste wählen, mit eigenen Bildern, dem Symbol aus einer .exe und den eingebauten Symbolen](bilder/pc-symbol.jpg)
 

@@ -59,7 +59,9 @@ If you close the window, AirDeck keeps running next to the clock. To quit, right
 
 ![AirDeck on the PC: a preview of the deck in the middle with the right-click menu of a button, its settings on the right](bilder/pc-en.jpg)
 
-![AirDeck on the PC: the deck in landscape, with the number of buttons and the colors on the right](bilder/pc-quer-en.jpg)
+![AirDeck on the PC: the deck in landscape with the battery of a headset, the number of buttons and the colors on the right](bilder/pc-quer-en.jpg)
+
+![AirDeck on the PC: one picture across all buttons, with crop, darkening, and transparency on the right](bilder/pc-bild-en.jpg)
 
 ![AirDeck on the PC: choosing an icon for a button, with your own pictures, the icon from an .exe file, and the built-in icons](bilder/pc-symbol-en.jpg)
 

@@ -13,7 +13,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Stelle auf der Webseite:** Funktionen, beim Aussehen
 - **Text Deutsch:** Mach GIFs schneller oder langsamer und stell Helligkeit, Kontrast und Farben ein.
 - **Text Englisch:** Speed up or slow down GIFs and adjust brightness, contrast, and colors.
-- **Bild:** keins
+- **Bild:** `bilder/pc-bild.jpg` und `bilder/pc-bild-en.jpg`
 
 ### 1.24.0: Akkus anzeigen
 
@@ -22,7 +22,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 - **Stelle auf der Webseite:** Funktionen, bei den Widgets
 - **Text Deutsch:** Sieh auf einen Blick, wie voll Maus, Headset und Controller noch sind. Zusammen mit dem kostenlosen Programm BatteryHub.
 - **Text Englisch:** See at a glance how much charge your mouse, headset, and controller have left. Works together with the free program BatteryHub.
-- **Bild:** keins
+- **Bild:** `bilder/pc-quer.jpg` und `bilder/pc-quer-en.jpg`
 
 ### 1.24.0: Fenster merkt sich seinen Platz
 
