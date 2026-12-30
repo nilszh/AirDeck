@@ -53,7 +53,7 @@ Schließt du das Fenster, läuft AirDeck neben der Uhr weiter. Beenden kannst du
 - **Symbole:** gib jeder Taste, zum Beispiel einem Spiel, ein eigenes Bild, das Symbol aus einer .exe oder eins der eingebauten Symbole.
 - **Sicherheitsfrage:** AirDeck fragt nach, bevor eine Taste ein Spiel oder einen Stream beendet.
 - **Bearbeiten:** am PC eine Taste in der Vorschau anklicken und daneben ändern oder direkt am Handy. Mit einem Rechtsklick kopierst, löschst oder fügst du Tasten ein, oder mit **Strg + C**, **Strg + V** und **Entf**. Das geht auch zwischen Layouts.
-- **Nur zum Drücken:** unter **Geräte** das Bearbeiten am Handy und Tablet abschalten. Ohne Layout-Leiste füllen die Tasten das ganze Display. Ein langer Wisch nach oben oder unten zeigt die Leiste kurz.
+- **Nur zum Drücken:** unter **Geräte** das Bearbeiten am Handy und Tablet abschalten. Ohne Layout-Leiste füllen die Tasten das ganze Display. Wischen nach links oder rechts wechselt das Layout.
 - **Größe:** das PC-Fenster in den Einstellungen kleiner oder größer stellen, von 80 bis 200 %, oder mit **Strg** und Plus, Minus oder Mausrad. AirDeck merkt sich, wo das Fenster war, wie groß es war und ob du zuletzt Hoch- oder Querformat angesehen hast.
 - **Sprache:** Deutsch oder Englisch. Umschalten in den Einstellungen (Zahnrad unten links), am Handy unter **Bearbeiten** oder per Rechtsklick auf das Symbol neben der Uhr. Neue Installationen starten auf Englisch.
 

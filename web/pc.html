@@ -969,7 +969,7 @@ function devPage() {
       ico('edit', T('Umbenennen'), () => rename(T('Gerät umbenennen'), d.name, 24, (v) => put(d, { name: v }, T('Umbenannt.')))), ico('trash', T('Entfernen'), () => ask(T('Gerät „') + d.name + T('“ entfernen?'), T('Das Gerät muss danach neu gekoppelt werden.'), T('Entfernen'), () => run(() => api('admin/remove', { id: d.id }), T('Gerät entfernt.')))))),
     !adm.devices.length && h('div', { c: 'line' }, h('p', { c: 'dim' }, T('Noch kein Gerät gekoppelt.'))),
     h('div', { c: 'line' }, btn(T('Handy koppeln'), 'qr', openPair, 'pri'))),
-    h('div', { c: 'card' }, line(T('Layout-Leiste auf dem Deck'), T('Ohne Leiste füllen die Tasten das ganze Display. Wischen nach links oder rechts wechselt das Layout, ein langer Wisch nach oben oder unten zeigt die Leiste kurz.'), sw(adm.bar, (on) => run(() => api('admin/bar', { on }), on ? T('Leiste wird angezeigt.') : T('Leiste ist ausgeblendet.')), T('Layout-Leiste auf dem Deck'))),
+    h('div', { c: 'card' }, line(T('Layout-Leiste auf dem Deck'), T('Ohne Leiste füllen die Tasten das ganze Display. Wischen nach links oder rechts wechselt das Layout.'), sw(adm.bar, (on) => run(() => api('admin/bar', { on }), on ? T('Leiste wird angezeigt.') : T('Leiste ist ausgeblendet.')), T('Layout-Leiste auf dem Deck'))),
       line(T('Am Handy und Tablet bearbeiten'), T('Ist das aus, sind die Geräte nur zum Drücken da: ohne „+“ auf freien Plätzen und ohne „Bearbeiten“. Das Deck änderst du dann hier am PC.'), sw(adm.edit, (on) => run(() => api('admin/edit', { on }), on ? T('Bearbeiten geht jetzt auch am Handy.') : T('Bearbeiten geht jetzt nur noch am PC.')), T('Am Handy und Tablet bearbeiten'))))];
 }
 function picsPage() {

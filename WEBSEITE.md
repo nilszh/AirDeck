@@ -134,7 +134,7 @@ Hier steht, was auf https://airdeck.nilszh.de noch fehlt. Die Webseite liegt in 
 ### 1.21.0: Handy und Tablet nur zum Drücken
 
 - **Art:** neu
-- **Was ist anders:** Am PC lässt sich unter „Geräte“ das Bearbeiten am Handy und Tablet abschalten. Freie Plätze zeigen dort dann kein „+“ mehr. Ohne Layout-Leiste füllen die Tasten das ganze Display, ein langer Wisch nach oben oder unten zeigt die Leiste kurz.
+- **Was ist anders:** Am PC lässt sich unter „Geräte“ das Bearbeiten am Handy und Tablet abschalten. Freie Plätze zeigen dort dann kein „+“ mehr. Ohne Layout-Leiste füllen die Tasten das ganze Display, Wischen nach links oder rechts wechselt das Layout.
 - **Stelle auf der Webseite:** Funktionen
 - **Text Deutsch:** Nur drücken, nichts verstellen: Schalte das Bearbeiten am Handy ab und lass die Tasten das ganze Display füllen.
 - **Text Englisch:** Just press, change nothing: turn off editing on the phone and let the buttons fill the whole display.

@@ -24,7 +24,7 @@ button{border:0;cursor:pointer;touch-action:manipulation;user-select:none;-webki
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 h1,h2,p{margin:0}
 h1{font-size:26px;line-height:32px;font-weight:700}
-#deck,#pair{height:100dvh;padding:14px 14px 12px;display:flex;flex-direction:column;gap:12px}
+#deck,#pair{height:min(100dvh,var(--high,100dvh));padding:14px 14px 12px;display:flex;flex-direction:column;gap:12px}
 #pair{justify-content:center;gap:18px;max-width:440px;margin:auto}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #pc{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#C3C8CE;min-width:0;white-space:nowrap}
@@ -152,7 +152,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px}
 input[type=text],input[type=url],input[type=search]{width:100%;height:48px;padding:0 14px;border:1px solid #6B737E;border-radius:12px;background:#0F1113;font-size:17px}
 label{display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:600;color:#C3C8CE}
 label input{color:#F4F5F6}
-dialog{width:min(480px,100vw);max-width:none;height:100dvh;max-height:none;margin:0 auto;padding:16px;border:0;background:#0F1113;color:#F4F5F6;overflow:auto}
+dialog{width:min(480px,100vw);max-width:none;height:min(100dvh,var(--high,100dvh));max-height:none;margin:0 auto;padding:16px;border:0;background:#0F1113;color:#F4F5F6;overflow:auto}
 dialog[open]{display:flex;flex-direction:column;gap:14px}
 dialog::backdrop{background:#000A}
 .types{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:#1D2024;flex:none}
@@ -356,7 +356,7 @@ dialog::backdrop{background:#000A}
 .pop dialog>*,.pop form>*{flex-shrink:0}
 .pop .list,.pop .gifs{flex:0 1 auto;min-height:150px}
 .pop dialog::backdrop{background:#000B}
-#sheet.ask{width:min(400px,calc(100vw - 32px));height:fit-content;max-height:calc(100dvh - 24px);margin:auto;padding:22px;border:1px solid #434A54;border-radius:26px;background:#16181B}
+#sheet.ask{width:min(400px,calc(100vw - 32px));height:fit-content;max-height:calc(min(100dvh,var(--high,100dvh)) - 24px);margin:auto;padding:22px;border:1px solid #434A54;border-radius:26px;background:#16181B}
 .ask h1{font-size:22px}.ask p{color:#C3C8CE;overflow-wrap:anywhere}
 .ask .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.ask .stop{background:#B3322F;color:#fff;font-weight:700}
 /* Vorschau im PC-Fenster: nur Raster und Layout-Leiste, alles andere steht im Fenster drumherum */
@@ -648,19 +648,9 @@ function dragable(e, it) {
 // Ist Auto am PC ausgeschaltet, bleibt jedes Gerät auf dem Layout, das es gerade zeigt.
 const autoOn = () => !state || state.auto !== false;
 // Layout-Leiste am PC ausgeblendet? Beim Bearbeiten ist sie immer da.
-const hiddenBar = () => !!state && state.bar === false && !peeking && (!edit || BARE);
-// Ohne Leiste holt ein langer Wisch nach oben oder unten sie für ein paar Sekunden zurück: für Auto, Bearbeiten, Profile und Vollbild.
-let peeking = false, peekEnd = 0;
+const hiddenBar = () => !!state && state.bar === false && (!edit || BARE);
 // Am PC lässt sich das Ändern an den Geräten abschalten. Dann sind sie nur zum Drücken da.
 const canEdit = () => BARE || !state || state.edit !== false;
-function peekBar(on) {
-  clearTimeout(peekEnd);
-  if (on) peekEnd = setTimeout(() => (held !== null || busy || choosing || $('sheet').open ? peekBar(true) : peekBar(false)), 6000);
-  if (peeking === on) return;
-  peeking = on;
-  if (!edit) draw();
-}
-$('side').addEventListener('pointerdown', () => { if (peeking) peekBar(true); });
 let lastId = '';
 function setMode(id) { mode = id; if (!LOCAL) store.set('mode', mode); }
 function pinMode() {
@@ -719,7 +709,7 @@ function drawTabs() {
 }
 
 // Wischen wechselt das Layout: wie beim Blättern, nach links zum nächsten, nach rechts zum vorherigen.
-// Beim Tippen verrutscht der Finger leicht. Die ausgeblendete Leiste kommt deshalb erst nach einem Wisch über ein gutes Drittel des Displays.
+// Ohne Leiste führt der Wisch zum gerade passenden Layout zurück zu Auto, denn einen Knopf dafür gibt es dann nicht.
 let swiped = false;
 function setupSwipe() {
   const grid = $('grid'), calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -750,13 +740,12 @@ function setupSwipe() {
   const end = (u) => {
     if (u.pointerId !== id) return;
     id = -1;
-    const x = u.clientX - x0, y = Math.abs(u.clientY - y0);
-    if (tall && u.type === 'pointerup' && y >= Math.max(120, innerHeight * .35) && y > Math.abs(x) * 1.5) peekBar(!peeking);
+    const x = u.clientX - x0;
     if (!on) return;
     grid.style.transform = '';
     const next = layouts[layouts.indexOf(current()) - Math.sign(x)];
     if (u.type !== 'pointerup' || Math.abs(x) < 50 || !next) return slide(u.type === 'pointerup' ? x * .3 : 0, 160);
-    choose(next.id);
+    choose(hiddenBar() && autoOn() && state.layout === next.id ? 'auto' : next.id);
     slide(-Math.sign(x) * 70, 220);
   };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
@@ -1191,6 +1180,15 @@ function relayout() {
   fitSize();
   if ($('grid').querySelector('.pic,.gif')) paintBacks();
 }
+// Quer geöffnete Home-Bildschirm-Apps schiebt iOS um die Höhe der Statusleiste nach unten, 100dvh meint trotzdem das ganze Display (WebKit 336512).
+// Unten fehlte dann eine Reihe. Deshalb gilt die Höhe, die wirklich zu sehen ist. Offene Bildschirmtastaturen zählen nicht.
+function fitHigh() {
+  if (BARE || document.activeElement && document.activeElement.matches('input')) return;
+  document.documentElement.style.setProperty('--high', (isWide() ? Math.min(innerHeight, document.documentElement.clientHeight) : innerHeight) + 'px');
+}
+for (const e of ['resize', 'orientationchange', 'pageshow', 'focusout']) addEventListener(e, () => { fitHigh(); setTimeout(fitHigh, 400); setTimeout(fitHigh, 1200); }); // iOS meldet die neue Größe teils verspätet
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { fitHigh(); setTimeout(fitHigh, 600); } });
+fitHigh();
 new ResizeObserver(relayout).observe($('grid'));
 wideQuery.addEventListener('change', relayout);
 addEventListener('resize', relayout);
@@ -2047,7 +2045,7 @@ async function tick() {
     }
     if (was && was.bar !== s.bar && (!edit || BARE) && layouts.length) {
       draw();
-      if (!s.bar && !BARE) say(T('Leiste ausgeblendet. Wisch weit nach oben oder unten, um sie kurz zu zeigen.'));
+      if (!s.bar && !BARE) say(T('Leiste ausgeblendet. Am PC blendest du sie wieder ein.'));
     }
     if (version && version !== s.v && !edit && !$("sheet").open) return location.reload(); // neue Fassung am PC
     version = version || s.v;

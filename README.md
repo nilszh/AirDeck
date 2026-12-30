@@ -53,7 +53,7 @@ If you close the window, AirDeck keeps running next to the clock. To quit, right
 - **Icons:** give any button, such as a game, your own picture, the icon from an .exe file, or one of the built-in icons.
 - **Safety prompt:** AirDeck asks before a button ends a game or a stream.
 - **Editing:** click a button in the preview on the PC and change it next to it, or edit right on the phone. Right-click a button to copy, paste, or delete it, or use **Ctrl + C**, **Ctrl + V**, and **Del**. This also works between layouts.
-- **Only for pressing:** turn off editing on phones and tablets under **Devices**. Without the layout bar, the buttons fill the whole display. A long swipe up or down shows the bar for a moment.
+- **Only for pressing:** turn off editing on phones and tablets under **Devices**. Without the layout bar, the buttons fill the whole display. Swipe left or right to switch the layout.
 - **Size:** make the PC window smaller or larger in the settings, from 80% to 200%, or with **Ctrl** and plus, minus, or the mouse wheel. AirDeck remembers where the window was, how large it was, and whether you last looked at portrait or landscape.
 - **Language:** English or German. Switch in the settings (gear at the bottom left), on the phone under **Edit**, or by right-clicking the icon next to the clock. New installations start in English.
 
